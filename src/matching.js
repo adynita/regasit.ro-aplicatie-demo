@@ -25,20 +25,26 @@ export function match(l, f) {
   if (!home && !NEIGHBOURS[l.county]?.includes(f.county)) return null;
   const n = daysBetween(l.date, f.date),
     near = n <= 7 ? 15 : n <= 30 ? 8 : 0,
-    same = home && l.city === f.city,
+    // În București, un sector necunoscut se potrivește cu oricare, iar altul scade puțin scorul.
+    sectors = home && l.county === "B" && l.city !== f.city,
+    same = home && (l.city === f.city || (sectors && [l.city, f.city].includes("București"))),
     place = (a) => {
       const c = COUNTIES[a.county][0];
-      return c === a.city ? c : `${a.city}, ${c}`;
+      return c === a.city || a.county === "B" ? a.city : `${a.city}, ${c}`;
     },
     why = [
       "aceeași categorie",
       same
-        ? l.city
-        : home
+        ? sectors
+          ? "București"
+          : l.city
+        : sectors
+          ? `București, sectoare diferite (${l.city.slice(-1)} / ${f.city.slice(-1)})`
+          : home
           ? `același județ, altă localitate (${l.city} / ${f.city})`
           : `județe apropiate (${place(l)} / ${place(f)})`,
     ];
-  let s = 40 + near - (same ? 0 : home ? 15 : 25);
+  let s = 40 + near - (same ? 0 : sectors ? 5 : home ? 15 : 25);
   if (l.cat === "acte") {
     if (l.title !== f.title || fold(l.ini) !== fold(f.ini)) return null;
     s += 40;

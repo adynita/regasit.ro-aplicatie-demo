@@ -1,9 +1,10 @@
+import { SECTORS } from "./constants.js";
 import { fold } from "./utils.js";
 
 // Localitățile fiecărui județ stau în fișiere separate și se încarcă doar la nevoie.
 const cache = new Map();
 export function loadLocalities(county) {
-  if (county === "B") return Promise.resolve(["București"]);
+  if (county === "B") return Promise.resolve(["București", ...SECTORS]);
   if (!cache.has(county))
     cache.set(
       county,

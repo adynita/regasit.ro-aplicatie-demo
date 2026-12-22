@@ -45,6 +45,8 @@ export const COUNTIES = {
   VL: ["Vâlcea", 282, 312],
   VN: ["Vrancea", 469, 254],
 };
+// Sectorul face parte din localitate. „București” simplu înseamnă sector necunoscut.
+export const SECTORS = [1, 2, 3, 4, 5, 6].map((n) => `București, sectorul ${n}`);
 // Județele cu graniță comună. Bucureștiul e legat și de județele din jurul Ilfovului (navetă). Fiecare pereche apare în ambele sensuri; testele verifică simetria.
 export const NEIGHBOURS = Object.fromEntries(
   `AB:AR BH CJ MS SB VL HD|AR:BH AB HD TM|AG:BV DB TR OT VL SB|BC:NT VS VN CV HR|BH:SM SJ CJ AB AR|BN:MM SV MS CJ|BT:SV IS

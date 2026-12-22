@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTIES, NEIGHBOURS } from "../src/constants.js";
-import { findLocality } from "../src/localities.js";
+import { findLocality, loadLocalities } from "../src/localities.js";
 import { match, findMatches } from "../src/matching.js";
 import { checkText, maskPersonalData } from "../src/moderation.js";
 import { createDemoData } from "../src/demo-data.js";
@@ -55,6 +55,20 @@ test("Bucureștiul se potrivește cu județele din jur", () => {
   for (const c of ["IF", "PH", "DB", "GR", "CL", "IL"]) assert.equal(near(c)?.s, 60, c);
   for (const c of ["BV", "AG", "TR", "CT"]) assert.equal(near(c), null, c);
   assert.match(near("PH").why.join(), /\(București \/ Ploiești, Prahova\)/);
+});
+
+test("sectoarele Bucureștiului", async () => {
+  const at = (city, x) => ({ ...lost, county: "B", city, ...x });
+  const f = { id: "2", t: "f", date: "2026-12-11" };
+  const s = (a, b) => match(at(a), at(b, f));
+  const [S3, S5] = ["București, sectorul 3", "București, sectorul 5"];
+  assert.equal(s(S3, S3).s - s(S3, S5).s, 5);
+  assert.match(s(S3, S5).why.join(), /sectoare diferite \(3 \/ 5\)/);
+  assert.equal(s("București", S5).s, s(S5, S5).s);
+  assert.match(match(at(S3), { ...at("Ploiești", f), county: "PH" }).why.join(), /București, sectorul 3 \/ Ploiești, Prahova/);
+  const list = await loadLocalities("B");
+  assert.equal(findLocality(list, S3).name, S3);
+  assert.equal(findLocality(list, "București").name, "București");
 });
 
 test("lista județelor vecine este completă și simetrică", () => {

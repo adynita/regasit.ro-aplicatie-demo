@@ -1,5 +1,5 @@
 import { DEFAULT_ART } from "../art.js";
-import { countyOf, CATEGORIES, DOCUMENT_TYPES, HANDOVER_PLACES } from "../constants.js";
+import { SECTORS, countyOf, CATEGORIES, DOCUMENT_TYPES, HANDOVER_PLACES } from "../constants.js";
 import { LIVE, publishAd } from "../backend.js";
 import { findLocality, loadLocalities } from "../localities.js";
 import { match } from "../matching.js";
@@ -16,7 +16,6 @@ export function renderForm() {
     f = app.type === "f",
     v = (k) => escapeHtml(D[k] || "");
   D.county ||= countyOf(D.city);
-  if (D.county === "B") D.city = "București";
   $("#app").innerHTML =
     `<h2>${f ? "Am găsit ceva" : "Am pierdut ceva"}</h2><div class="form"><form id="fm" novalidate>
  <fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
@@ -38,7 +37,7 @@ export function renderForm() {
  ${
    !D.cat
      ? '<p class="mut">Alege o categorie ca să continui. Câmpurile se schimbă în funcție de ea.</p>'
-     : `<div class="g2"><label>Județ<select id="p-county" data-d="county">${options([["", "Alege județul"], ...counties], D.county)}</select></label>${D.county === "B" ? "" : `<label>Oraș sau sat<input id="p-city" data-d="city" list="loc" autocomplete="off" maxlength="80" placeholder="${D.county ? "Scrie primele litere" : "Alege întâi județul"}" value="${v("city")}"${D.county ? "" : " disabled"}><datalist id="loc"></datalist></label>`}</div><label>Zonă sau loc<input id="p-area" data-d="area" maxlength="50" placeholder="ex. Piața Unirii, lângă gară, drumul spre pădure" value="${v("area")}"></label>
+     : `<div class="g2"><label>Județ<select id="p-county" data-d="county">${options([["", "Alege județul"], ...counties], D.county)}</select></label>${D.county === "B" ? `<label>Sector<select id="p-city" data-d="city">${options([["", "Alege sectorul"], ...SECTORS.map((x) => [x, x.replace("București, s", "S")]), ["București", "Nu știu sectorul"]], D.city)}</select></label>` : `<label>Oraș sau sat<input id="p-city" data-d="city" list="loc" autocomplete="off" maxlength="80" placeholder="${D.county ? "Scrie primele litere" : "Alege întâi județul"}" value="${v("city")}"${D.county ? "" : " disabled"}><datalist id="loc"></datalist></label>`}</div><label>Zonă sau loc<input id="p-area" data-d="area" maxlength="50" placeholder="ex. Piața Unirii, lângă gară, drumul spre pădure" value="${v("area")}"></label>
  <label style="max-width:240px">${f ? "Când l-ai găsit" : "Când l-ai pierdut"}<input id="p-date" data-d="date" type="date" max="${daysAgo(0)}" value="${v("date")}"></label>
  <label>${A ? "Detalii despre loc (opțional)" : "Descriere"}<textarea id="p-desc" data-d="desc" maxlength="400" placeholder="${A ? "Fără nume, CNP, adresă, serie sau număr" : "Culoare, marcă, semne. " + (f ? "Nu spune totul: păstrează un detaliu pentru verificare." : "Cu cât scrii mai multe, cu atât potrivirea e mai bună.")}">${v("desc")}</textarea></label>
  ${A ? '<p class="note"><b>Fotografia este oprită pentru acte.</b> În anunț apare un desen, ca datele de pe act să nu ajungă publice.</p>' : `<label>Fotografie (opțional)<input id="p-photo" type="file" accept="image/*"></label>${D.photo ? `<div class="act"><img src="${escapeHtml(D.photo)}" alt="Fotografia aleasă" style="max-width:180px;border-radius:8px"><button type="button" class="lnk" data-a="nophoto">Scoate fotografia</button></div>` : ""}`}
@@ -112,6 +111,8 @@ export async function publishDraft() {
           ? "Scrie inițialele titularului, de exemplu A. M."
           : !D.county
             ? "Alege județul."
+            : D.county === "B" && !D.city
+              ? "Alege sectorul."
             : !(D.area || "").trim()
               ? "Scrie zona sau locul."
               : !D.date || D.date > daysAgo(0)

@@ -44,7 +44,7 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 
 Câmpurile unui anunț: `t` = `l` pierdut sau `f` găsit; `cat` categorie; `title`, `desc`, `county`, `city`, `area`; `date` AAAA-LL-ZZ; `by` autor („Tu” = utilizatorul demo); `q`/`ans` întrebarea și răspunsul de verificare; `ini` inițiale; `place` unde se predă actul; `done` predat; `closed` rezolvat; `pic`/`col` desenul și culoarea; `photo` fotografie (data URL).
 
-Potrivirea cere aceeași categorie, același județ (`county`, cod auto) sau unul vecin (`NEIGHBOURS`; Bucureștiul e legat de Ilfov și de PH, DB, GR, CL, IL) și data găsirii egală cu sau după data pierderii. La Acte se compară tipul și inițialele, la restul cuvintele comune. Altă localitate din județ scade scorul cu 15, un județ vecin cu 25. Pragul este 60 din 95.
+Potrivirea cere aceeași categorie, același județ (`county`, cod auto) sau unul vecin (`NEIGHBOURS`; Bucureștiul e legat de Ilfov și de PH, DB, GR, CL, IL) și data găsirii egală cu sau după data pierderii. La Acte se compară tipul și inițialele, la restul cuvintele comune. Altă localitate din județ scade scorul cu 15, un județ vecin cu 25, alt sector din București cu 5. Sectorul e salvat în `city` („București, sectorul 3”); „București” simplu înseamnă sector necunoscut. Pragul este 60 din 95.
 
 Localitățile (`public/localitati/*.json`) sunt generate din SIRUTA (INS, CC BY 4.0, sursa e menționată în „Reguli”) cu `scripts/localitati.py`. Serverul verifică doar codul județului, nu și localitatea.
 

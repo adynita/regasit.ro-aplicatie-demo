@@ -69,6 +69,12 @@ test("baza de date", async (t) => {
     await assert.rejects(pub(U[4], { ...found, county: "XX" }), /regulile/);
     await as(db, U[4], "select set_ad($1, 'delete')", [v]);
   });
+  await t.test("sector din București", async () => {
+    const v = await pub(U[4], { ...found, county: "B", city: "București, sectorul 3" });
+    const a = (await list(null)).find((x) => x.id === v);
+    assert.deepEqual([a.county, a.city], ["B", "București, sectorul 3"]);
+    await as(db, U[4], "select set_ad($1, 'delete')", [v]);
+  });
   await t.test("fără mesaje la acte", async () => {
     const d = await pub(U[0], doc);
     await assert.rejects(as(db, U[1], "select start_chat($1)", [d]), /La acte/);

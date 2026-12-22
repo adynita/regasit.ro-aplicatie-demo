@@ -149,7 +149,7 @@ document.addEventListener("input", (e) => {
       delete app.data.draft[app.type].city;
       save();
       renderForm();
-      $(e.target.value === "B" ? "#p-area" : "#p-city")?.focus();
+      $("#p-city")?.focus();
     } else renderFormAside();
   }
 });
