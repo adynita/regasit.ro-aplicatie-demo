@@ -4,6 +4,8 @@ import { findAd, isMine } from "../state.js";
 import { $, escapeHtml } from "../utils.js";
 import { handoverStatus, name, tag, where } from "./shared.js";
 
+const NO_CHAT = "La acte nu există mesaje, ca nimeni să nu poată cere bani sau date personale.";
+
 export function openAd(id) {
   const a = findAd(id);
   if (!a) return;
@@ -12,9 +14,11 @@ export function openAd(id) {
   let info = "",
     act = "";
   if (A && f)
-    info = `<p class="note"><b>${handoverStatus(a)}.</b> ${isMine(a) ? (a.done ? "Mulțumim! Titularul știe unde să întrebe." : "Du-l în 24 de ore. Nu îl da direct cuiva care te contactează.") : "Dacă e al tău, întreabă acolo și ia un alt document cu fotografie. Găsitorul nu poate fi contactat și nu îl dă personal."}</p>`;
+    info = `<p class="note"><b>${handoverStatus(a)}.</b> ${isMine(a) ? (a.done ? "Mulțumim! Titularul știe unde să întrebe." : "Du-l în 24 de ore. Nu îl da direct cuiva care te contactează.") : "Dacă e al tău, întreabă acolo și ia un alt document cu fotografie. Găsitorul nu îl dă personal. " + NO_CHAT}</p>`;
   else if (A)
-    info = `<p class="note">Dacă ai găsit acest act, nu îl trimite titularului. Predă-l la poliție sau la evidența persoanelor, iar noi îl anunțăm unde este.</p>`;
+    info = isMine(a)
+      ? `<p class="note">Dacă cineva îl găsește și publică un anunț, vezi la <a href="#potriviri">Potriviri</a> unde a fost predat. ${NO_CHAT}</p>`
+      : `<p class="note">Dacă ai găsit acest act, nu îl trimite titularului. Predă-l la poliție sau la evidența persoanelor și apasă „Am găsit acest act”, ca titularul să vadă unde este. ${NO_CHAT}</p>`;
   else if (f && !isMine(a))
     info = `<p class="note">Găsitorul îți va pune o întrebare despre un detaliu care nu apare în anunț.</p>`;
   if (isMine(a))
