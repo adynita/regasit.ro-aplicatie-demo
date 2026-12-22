@@ -48,4 +48,4 @@ Potrivirea cere aceeași categorie, același oraș și data găsirii egală cu s
 ## Ce lipsește
 
 - Conturi recuperabile, notificări în afara site-ului, CAPTCHA și un ecran de moderare (acum se face din Supabase).
-- Politica de confidențialitate completă, verificată de un jurist. Ecranul „Reguli” are doar un rezumat.
+- Politica de confidențialitate (`src/views/privacy.js`) e o ciornă neverificată de un jurist. Apare pe site doar când `operator` și `contact` sunt completate în `config.js`. Actualizeaz-o când se schimbă datele păstrate.

@@ -3,5 +3,6 @@
 window.REGASIT_CONFIG = {
   url: "",
   key: "",
+  operator: "", // persoana sau firma care administrează site-ul; apare în politica de confidențialitate
   contact: "", // e-mailul public la care oamenii pot cere ștergerea datelor
 };

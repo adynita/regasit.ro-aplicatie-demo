@@ -1,0 +1,72 @@
+import { CONTACT, OPERATOR } from "../backend.js";
+import { $, escapeHtml } from "../utils.js";
+
+// Se afișează public doar după completarea câmpurilor operator și contact din config.js.
+export const HAS_POLICY = !!(OPERATOR && CONTACT);
+export const policyHtml = (operator, contact) => {
+  const o = escapeHtml(operator),
+    c = escapeHtml(contact);
+  const s = (t, body) => `<section><h3>${t}</h3>${body}</section>`,
+    ul = (...x) => `<ul>${x.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+  return `<h2>Politica de confidențialitate</h2><p class="mut" style="margin-top:8px">Ultima actualizare: decembrie 2026</p><div class="rules">${[
+    s("Cine răspunde de date", `<p>Operatorul este ${o}. Pentru orice întrebare sau cerere despre date, scrie la ${c}.</p>`),
+    s(
+      "Ce date folosim",
+      ul(
+        "<b>Anunțul:</b> categoria, titlul, descrierea, orașul, zona, data și fotografia, dacă adaugi una.",
+        "<b>La acte:</b> doar tipul actului, inițialele titularului, orașul, zona, data, detaliile despre loc și unde se predă. Fotografiile sunt oprite.",
+        "<b>Verificarea:</b> întrebarea și răspunsul corect scrise de găsitor.",
+        "<b>Mesajele</b> și raportările trimise în aplicație.",
+        "<b>Contul anonim:</b> un identificator creat automat când publici, scrii sau raportezi. Nu îți cerem nume, telefon sau e-mail.",
+        "<b>Date tehnice:</b> adresa IP și informații despre browser, prelucrate de furnizorii noștri pentru funcționare și securitate.",
+      ),
+    ),
+    s(
+      "De ce și în ce temei",
+      ul(
+        "Ca să publicăm anunțul, să căutăm potriviri și să transmitem mesajele: furnizarea serviciului cerut de tine (art. 6 alin. 1 lit. b GDPR).",
+        "Ca să prevenim abuzurile, să moderăm și să protejăm site-ul: interesul legitim (art. 6 alin. 1 lit. f GDPR).",
+        "Ca inițialele de pe un act găsit să ajute titularul să îl recupereze: interesul legitim al titularului (art. 6 alin. 1 lit. f GDPR).",
+      ) + "<p>Potrivirile sunt calculate automat și sunt doar sugestii. Nu luăm decizii cu efecte juridice asupra ta.</p>",
+    ),
+    s(
+      "Cine le vede",
+      ul(
+        "Anunțurile și fotografiile sunt publice.",
+        "Mesajele le văd cei doi participanți. Administratorul are acces tehnic la ele și le poate consulta pentru moderare sau securitate.",
+        "Întrebarea de verificare o vede doar cine începe o conversație, iar răspunsul corect nu îi este trimis.",
+        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Netlify găzduiește paginile site-ului.",
+        "Autoritățile, doar când legea ne obligă.",
+      ) +
+        "<p>Nu vindem datele. Furnizorii pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.</p>",
+    ),
+    s(
+      "Cât timp le păstrăm",
+      ul(
+        "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an de afișare. Anunțurile mai vechi sunt șterse automat când cineva publică un anunț nou.",
+        "Raportările: până la ștergerea anunțului sau a datelor tale.",
+        "Identificatorul anonim: până ceri ștergerea lui.",
+        "Copiile de siguranță și jurnalele tehnice: după termenele furnizorilor.",
+      ),
+    ),
+    s(
+      "Ce păstrează browserul",
+      "<p>Folosim doar memoria locală a browserului, pentru contul anonim, ciorne și ce ai citit deja. Este necesară pentru funcționare. Nu folosim reclame sau instrumente de analiză a vizitatorilor.</p>",
+    ),
+    s(
+      "Drepturile tale",
+      ul(
+        "Poți cere accesul la date, corectarea, ștergerea, restricționarea sau portabilitatea lor și te poți opune prelucrării.",
+        `Îți poți șterge anunțurile, conversațiile începute de tine și raportările din <a href="#reguli">Reguli</a>, cu „Șterge toate datele mele”.`,
+        "Dacă un anunț conține date despre tine, îl poți raporta sau ne poți scrie, chiar dacă nu l-ai publicat tu.",
+        "Răspundem în cel mult o lună. Fiindcă nu îți știm numele, îți putem cere detalii ca să găsim anunțul.",
+        `Poți depune plângere la ANSPDCP, <a href="https://www.dataprotection.ro">dataprotection.ro</a>.`,
+      ),
+    ),
+    s(
+      "Ce te rugăm să nu publici",
+      "<p>Nume complete, CNP, adrese, telefoane, e-mailuri, serii de acte sau fotografii cu persoane ori documente. Blocăm automat o parte dintre ele, dar filtrele pot greși.</p>",
+    ),
+  ].join("")}</div>`;
+};
+export const renderPrivacy = () => ($("#app").innerHTML = policyHtml(OPERATOR, CONTACT));

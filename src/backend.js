@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 const cfg = globalThis.REGASIT_CONFIG || {};
 export const LIVE = !!(cfg.url && cfg.key);
 export const CONTACT = cfg.contact || "";
+export const OPERATOR = cfg.operator || "";
 const db = LIVE ? createClient(cfg.url, cfg.key) : null;
 
 async function rpc(name, args) {

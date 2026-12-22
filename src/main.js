@@ -1,3 +1,4 @@
+import "@fontsource-variable/archivo/wdth.css";
 import { LIVE, deleteMyData, getPhoto, reportAd, setAd } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
 import { currentView, goTo, render } from "./router.js";
@@ -7,6 +8,7 @@ import { openAd } from "./views/ad-dialog.js";
 import { renderAds, renderChips, renderResults, romaniaMap } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
 import { publishDraft, renderForm, renderFormAside } from "./views/form.js";
+import { HAS_POLICY } from "./views/privacy.js";
 
 addEventListener("hashchange", () => {
   render();
@@ -205,7 +207,7 @@ async function sync(chatsOnly) {
 function redraw() {
   const v = currentView(),
     typing = document.activeElement?.matches("input, select, textarea");
-  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli") return;
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli" || v === "confidentialitate") return;
   if (v === "mesaje") {
     const d = $("#c-in")?.value || "";
     render();
@@ -220,6 +222,8 @@ function redraw() {
 }
 if (LIVE) {
   $("#foot").textContent = "Anunțurile sunt publice. Nu trimite bani înainte să vezi obiectul.";
+  if (HAS_POLICY)
+    $("#foot").insertAdjacentHTML("beforeend", ' <a href="#confidentialitate">Politica de confidențialitate</a>');
   new MutationObserver(() =>
     document.querySelectorAll("img[data-photo]:not([src])").forEach((i) => showPhoto.observe(i)),
   ).observe(document.body, { childList: true, subtree: true });

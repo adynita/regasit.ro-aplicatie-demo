@@ -4,6 +4,7 @@ import { renderAds } from "./views/ads.js";
 import { renderChat } from "./views/chat.js";
 import { renderForm } from "./views/form.js";
 import { renderMatches } from "./views/matches.js";
+import { HAS_POLICY, renderPrivacy } from "./views/privacy.js";
 import { renderRules } from "./views/rules.js";
 
 // Afișează ecranul din hash-ul adresei, de exemplu #potriviri.
@@ -19,6 +20,7 @@ export function render() {
   if (v === "potriviri") renderMatches();
   else if (v === "mesaje") renderChat();
   else if (v === "reguli") renderRules();
+  else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();
   else if (v === "pierdut" || v === "gasit") {
     app.type = v === "gasit" ? "f" : "l";
     renderForm();

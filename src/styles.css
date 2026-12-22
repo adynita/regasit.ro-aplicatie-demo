@@ -27,7 +27,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    16px/1.5 Archivo,
+    16px/1.5 "Archivo Variable",
     Arial,
     sans-serif;
   overflow-x: clip;

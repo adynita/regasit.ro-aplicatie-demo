@@ -6,6 +6,7 @@ import { checkText } from "../moderation.js";
 import { goTo } from "../router.js";
 import { app, isMine, myMatches, refresh, save } from "../state.js";
 import { $, countLabel, daysAgo, escapeHtml, fold, toast } from "../utils.js";
+import { HAS_POLICY } from "./privacy.js";
 import { cities, card, options } from "./shared.js";
 
 export function renderForm() {
@@ -40,7 +41,7 @@ export function renderForm() {
  ${A ? '<p class="note"><b>Fotografia este oprită pentru acte.</b> În anunț apare un desen, ca datele de pe act să nu ajungă publice.</p>' : `<label>Fotografie (opțional)<input id="p-photo" type="file" accept="image/*"></label>${D.photo ? `<div class="act"><img src="${escapeHtml(D.photo)}" alt="Fotografia aleasă" style="max-width:180px;border-radius:8px"><button type="button" class="lnk" data-a="nophoto">Scoate fotografia</button></div>` : ""}`}
  ${f && !A ? `<div class="g2"><label>Întrebare de verificare<input id="p-q" data-d="q" maxlength="100" placeholder="ex. Ce breloc are?" value="${v("q")}"></label><label>Răspunsul corect (rămâne ascuns)<input id="p-ans" data-d="ans" maxlength="40" value="${v("ans")}"></label></div>` : ""}
  ${f && A ? `<fieldset><legend>Unde predai actul?</legend><div class="chips">${HANDOVER_PLACES.map((p) => `<button type="button" class="chip" data-a="fplace" data-id="${p}" aria-pressed="${D.place === p}">${p}</button>`).join("")}</div></fieldset><label class="ck"><input id="p-done" data-d="done" type="checkbox"${D.done ? " checked" : ""}>L-am predat deja</label><label class="ck"><input id="p-ok" data-d="ok" type="checkbox"${D.ok ? " checked" : ""}>Înțeleg că nu dau actul direct unei persoane din aplicație și îl predau în 24 de ore.</label>` : ""}
- <p class="bad" id="err" role="alert"></p><div><button class="b k">Publică anunțul</button></div>`
+ ${HAS_POLICY ? '<p class="mut">Anunțul va fi public. Vezi <a href="#confidentialitate">Politica de confidențialitate</a>.</p>' : ""}<p class="bad" id="err" role="alert"></p><div><button class="b k">Publică anunțul</button></div>`
  }</form><aside class="side" id="side"></aside></div>`;
   renderFormAside();
 }
