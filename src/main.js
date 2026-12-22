@@ -3,13 +3,13 @@ import { LIVE, adminSet, deleteMyData, getPhoto, isAdmin, reportAd, setAd } from
 import { createDemoData } from "./demo-data.js";
 import { disablePush, enablePush, initPush } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
-import { app, emptyFilters, findAd, load, prepareRoutes, refresh, save } from "./state.js";
+import { app, draftKey, emptyFilters, findAd, load, photos, prepareRoutes, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
 import { renderAdmin, showAdminCode } from "./views/admin.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
-import { publishDraft, renderForm, renderFormAside } from "./views/form.js";
+import { editAd, publishDraft, renderForm, renderFormAside } from "./views/form.js";
 import { HAS_POLICY } from "./views/privacy.js";
 
 addEventListener("hashchange", () => {
@@ -49,37 +49,40 @@ const ACT = {
     app.filters = emptyFilters();
     renderAds();
   },
+  edit: editAd,
   fcat: (c) => {
-    app.data.draft[app.type].cat = c;
-    if (c === "acte") delete app.data.draft[app.type].photo;
+    app.data.draft[draftKey()].cat = c;
+    if (c === "acte") delete app.data.draft[draftKey()].photo;
     save();
     renderForm();
   },
   fmode: (m) => {
-    const D = app.data.draft[app.type];
+    const D = app.data.draft[draftKey()];
     D.via = m ? D.via || "tren" : "";
     save();
     renderForm();
   },
   addstop: () => {
-    const D = app.data.draft[app.type];
+    const D = app.data.draft[draftKey()];
     (D.stops ??= []).push({});
     save();
     renderForm();
     $("#p-county-s" + (D.stops.length - 1)).focus();
   },
   delstop: (n) => {
-    app.data.draft[app.type].stops.splice(n, 1);
+    app.data.draft[draftKey()].stops.splice(n, 1);
     save();
     renderForm();
   },
   fplace: (p) => {
-    app.data.draft[app.type].place = p;
+    app.data.draft[draftKey()].place = p;
     save();
     renderForm();
   },
   nophoto: () => {
-    delete app.data.draft[app.type].photo;
+    const D = app.data.draft[draftKey()];
+    if (app.editing) Object.assign(D, { photo: "", hasPhoto: false });
+    else delete D.photo;
     save();
     renderForm();
   },
@@ -210,7 +213,7 @@ document.addEventListener("input", (e) => {
     updateNearby();
     renderResults();
   } else if (d.d) {
-    const o = d.s === undefined ? app.data.draft[app.type] : app.data.draft[app.type].stops[d.s];
+    const o = d.s === undefined ? app.data.draft[draftKey()] : app.data.draft[draftKey()].stops[d.s];
     o[d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save();
     if (d.d === "county" || d.d === "county2") {
@@ -235,7 +238,7 @@ document.addEventListener("change", (e) => {
     c.height = i.height * k;
     c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
     URL.revokeObjectURL(u);
-    app.data.draft[app.type].photo = c.toDataURL("image/jpeg", 0.75);
+    app.data.draft[draftKey()].photo = c.toDataURL("image/jpeg", 0.75);
     save();
     renderForm();
   };
@@ -251,7 +254,6 @@ load();
 render();
 
 // Doar în modul live: aduce noutățile și fotografiile de pe server.
-const photos = new Map();
 const showPhoto = new IntersectionObserver((es) => {
   for (const { isIntersecting, target: i } of es) {
     if (!isIntersecting) continue;
@@ -281,7 +283,7 @@ async function sync(chatsOnly) {
 function redraw() {
   const v = currentView(),
     typing = document.activeElement?.matches("input, select, textarea");
-  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli" || v === "admin" || v === "confidentialitate") return;
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "editare" || v === "reguli" || v === "admin" || v === "confidentialitate") return;
   if (v === "mesaje") {
     const d = $("#c-in")?.value || "";
     render();

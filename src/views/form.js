@@ -1,11 +1,11 @@
 import { DEFAULT_ART } from "../art.js";
 import { SECTORS, VIA, countyOf, CATEGORIES, DOCUMENT_TYPES, HANDOVER_PLACES } from "../constants.js";
-import { LIVE, publishAd } from "../backend.js";
+import { LIVE, publishAd, updateAd } from "../backend.js";
 import { coordsNow, findLocality, loadCoords, loadLocalities } from "../localities.js";
 import { match } from "../matching.js";
 import { checkText } from "../moderation.js";
 import { goTo } from "../router.js";
-import { app, emptyFilters, isMine, myMatches, prepareRoutes, refresh, save } from "../state.js";
+import { app, draftKey, emptyFilters, findAd, isMine, myMatches, photos, prepareRoutes, refresh, save } from "../state.js";
 import { $, countLabel, daysAgo, escapeHtml, fold, toast } from "../utils.js";
 import { HAS_POLICY } from "./privacy.js";
 import { card, counties, options } from "./shared.js";
@@ -35,8 +35,32 @@ const stopFields = (stops) =>
   (stops.length < MAX_STOPS
     ? `<div><button type="button" class="b" data-a="addstop">Adaugă o stație intermediară</button><p class="mut" style="margin-top:6px">Opțional. Pune stațiile în ordinea drumului, mai ales dacă traseul ocolește.</p></div>`
     : "");
+// Pregătește ciorna cu datele anunțului. Întrebarea, răspunsul și fotografia rămân cele vechi dacă nu le schimbi.
+export function editAd(id) {
+  const a = findAd(id),
+    A = a.cat === "acte";
+  app.data.draft.edit = {
+    id,
+    t: a.t,
+    cat: a.cat,
+    ...(A ? { doc: a.title, ini: a.ini } : { title: a.title }),
+    desc: a.desc,
+    county: a.county,
+    city: a.city,
+    ...(a.via
+      ? { via: a.via, line: a.area, county2: a.county2, city2: a.city2, stops: (a.stops || []).map((x) => ({ ...x })) }
+      : { area: a.area }),
+    date: a.date,
+    place: a.place,
+    done: a.done,
+    ok: true,
+    hasPhoto: !!(a.hasPhoto || a.photo),
+  };
+  save();
+  goTo("editare");
+}
 export function renderForm() {
-  const D = (app.data.draft[app.type] ??= { cat: "", date: daysAgo(0) }),
+  const D = (app.data.draft[draftKey()] ??= { cat: "", date: daysAgo(0) }),
     A = D.cat === "acte",
     f = app.type === "f",
     v = (k) => escapeHtml(D[k] || "");
@@ -47,13 +71,17 @@ export function renderForm() {
     for (const x of D.stops || []) if (x.county === "B") x.city = "București";
   }
   $("#app").innerHTML =
-    `<h2>${f ? "Am găsit ceva" : "Am pierdut ceva"}</h2><div class="form"><form id="fm" novalidate>
- <fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
-   .map(
-     ([k, n]) =>
-       `<button type="button" class="chip" data-a="fcat" data-id="${k}" aria-pressed="${D.cat === k}">${n}</button>`,
-   )
-   .join("")}</div></fieldset>
+    `<h2>${app.editing ? "Editează anunțul" : f ? "Am găsit ceva" : "Am pierdut ceva"}</h2><div class="form"><form id="fm" novalidate>
+ ${
+   app.editing
+     ? `<p class="mut">${f ? "Găsit" : "Pierdut"} · ${CATEGORIES[D.cat]}. Tipul și categoria nu se pot schimba; pentru asta șterge anunțul și publică altul.</p>`
+     : `<fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
+         .map(
+           ([k, n]) =>
+             `<button type="button" class="chip" data-a="fcat" data-id="${k}" aria-pressed="${D.cat === k}">${n}</button>`,
+         )
+         .join("")}</div></fieldset>`
+ }
  ${
    !D.cat
      ? ""
@@ -74,10 +102,10 @@ export function renderForm() {
        }
  <label style="max-width:240px">${f ? "Când l-ai găsit" : "Când l-ai pierdut"}<input id="p-date" data-d="date" type="date" max="${daysAgo(0)}" value="${v("date")}"></label>
  <label>${A ? "Detalii despre loc (opțional)" : "Descriere"}<textarea id="p-desc" data-d="desc" maxlength="400" placeholder="${A ? "Fără nume, CNP, adresă, serie sau număr" : "Culoare, marcă, semne. " + (f ? "Nu spune totul: păstrează un detaliu pentru verificare." : "Cu cât scrii mai multe, cu atât potrivirea e mai bună.")}">${v("desc")}</textarea></label>
- ${A ? '<p class="note"><b>Fotografia este oprită pentru acte.</b> În anunț apare un desen, ca datele de pe act să nu ajungă publice.</p>' : `<label>Fotografie (opțional)<input id="p-photo" type="file" accept="image/*"></label>${D.photo ? `<div class="act"><img src="${escapeHtml(D.photo)}" alt="Fotografia aleasă" style="max-width:180px;border-radius:8px"><button type="button" class="lnk" data-a="nophoto">Scoate fotografia</button></div>` : ""}`}
- ${f && !A ? `<div class="g2"><label>Întrebare de verificare<input id="p-q" data-d="q" maxlength="100" placeholder="ex. Ce breloc are?" value="${v("q")}"></label><label>Răspunsul corect (rămâne ascuns)<input id="p-ans" data-d="ans" maxlength="40" value="${v("ans")}"></label></div>` : ""}
+ ${A ? '<p class="note"><b>Fotografia este oprită pentru acte.</b> În anunț apare un desen, ca datele de pe act să nu ajungă publice.</p>' : `<label>Fotografie (opțional)<input id="p-photo" type="file" accept="image/*"></label>${app.editing && D.hasPhoto && !D.photo ? `<div class="act"><span class="mut">Anunțul are deja o fotografie. Rămâne dacă nu alegi alta.</span><button type="button" class="lnk" data-a="nophoto">Scoate fotografia</button></div>` : ""}${D.photo ? `<div class="act"><img src="${escapeHtml(D.photo)}" alt="Fotografia aleasă" style="max-width:180px;border-radius:8px"><button type="button" class="lnk" data-a="nophoto">Scoate fotografia</button></div>` : ""}`}
+ ${f && !A ? `<div class="g2">${app.editing ? '<p class="mut" style="grid-column:1/-1">Lasă goale ambele câmpuri ca să păstrezi întrebarea și răspunsul de acum.</p>' : ""}<label>Întrebare de verificare<input id="p-q" data-d="q" maxlength="100" placeholder="ex. Ce breloc are?" value="${v("q")}"></label><label>Răspunsul corect (rămâne ascuns)<input id="p-ans" data-d="ans" maxlength="40" value="${v("ans")}"></label></div>` : ""}
  ${f && A ? `<fieldset><legend>Unde predai actul?</legend><div class="chips">${HANDOVER_PLACES.map((p) => `<button type="button" class="chip" data-a="fplace" data-id="${p}" aria-pressed="${D.place === p}">${p}</button>`).join("")}</div></fieldset><label class="ck"><input id="p-done" data-d="done" type="checkbox"${D.done ? " checked" : ""}>L-am predat deja</label><label class="ck"><input id="p-ok" data-d="ok" type="checkbox"${D.ok ? " checked" : ""}>Înțeleg că nu dau actul direct unei persoane din aplicație și îl predau în 24 de ore.</label>` : ""}
- ${HAS_POLICY ? '<p class="mut">Anunțul va fi public. Vezi <a href="#confidentialitate">Politica de confidențialitate</a>.</p>' : ""}<p class="bad" id="err" role="alert"></p><div><button class="b k">Publică anunțul</button></div>`
+ ${HAS_POLICY ? '<p class="mut">Anunțul va fi public. Vezi <a href="#confidentialitate">Politica de confidențialitate</a>.</p>' : ""}<p class="bad" id="err" role="alert"></p><div><button class="b k">${app.editing ? "Salvează modificările" : "Publică anunțul"}</button></div>`
  }</form><aside class="side" id="side"></aside></div>`;
   renderFormAside();
   const fill = (o, k, id) => {
@@ -125,7 +153,7 @@ export const formatInitials = (s) =>
     .map((c) => c + ".")
     .join(" ");
 export function renderFormAside() {
-  const D = app.data.draft[app.type],
+  const D = app.data.draft[draftKey()],
     c = draftToAd(D),
     m = D.cat
       ? app.data.ads
@@ -161,7 +189,7 @@ export function renderFormAside() {
           : `<h3>Cum te ajutăm</h3><p>Pe măsură ce completezi, căutăm aici printre obiectele găsite.</p>`);
 }
 export async function publishDraft() {
-  const D = app.data.draft[app.type],
+  const D = app.data.draft[draftKey()],
     A = D.cat === "acte",
     e =
       !A && (D.title || "").trim().length < 3
@@ -182,8 +210,10 @@ export async function publishDraft() {
                 ? "Alege o dată din trecut sau ziua de azi."
                 : !A && (D.desc || "").trim().length < 8
                   ? "Adaugă o descriere scurtă."
-                  : app.type === "f" && !A && (!D.q || !D.ans)
+                  : app.type === "f" && !A && !app.editing && (!D.q || !D.ans)
                     ? "Adaugă întrebarea de verificare și răspunsul ei."
+                    : app.editing && D.q && !D.ans
+                      ? "Scrie și răspunsul la noua întrebare de verificare."
                     : A && app.type === "f" && !D.place
                       ? "Alege unde predai actul."
                       : A && app.type === "f" && !D.ok
@@ -242,6 +272,7 @@ export async function publishDraft() {
       place: A && app.type === "f" ? D.place : "",
       done: !!D.done,
     };
+  if (app.editing) return saveEdit(D, a);
   if (LIVE) {
     const b = $("#fm button.b.k");
     if (b.disabled) return;
@@ -271,4 +302,37 @@ export async function publishDraft() {
     toast("Anunț publicat. Te anunțăm când apare o potrivire.");
     goTo("anunturi");
   }
+}
+async function saveEdit(D, a) {
+  a.id = D.id;
+  // Fotografia neschimbată nu se trimite.
+  if (a.cat !== "acte" && D.photo === undefined) delete a.photo;
+  if (LIVE) {
+    const b = $("#fm button.b.k");
+    if (b.disabled) return;
+    b.disabled = true;
+    b.textContent = "Se salvează…";
+    try {
+      await updateAd(D.id, a);
+    } catch (e) {
+      b.disabled = false;
+      b.textContent = "Salvează modificările";
+      $("#err").textContent = e.message;
+      return;
+    }
+    photos.delete(D.id);
+    await refresh().catch(() => {});
+  } else {
+    const old = findAd(D.id);
+    if (!a.q) delete a.q;
+    if (!a.ans) delete a.ans;
+    a.done ||= old.done;
+    Object.assign(old, a);
+    await prepareRoutes();
+  }
+  delete app.data.draft.edit;
+  save();
+  toast("Anunțul a fost actualizat.");
+  app.filters = { ...emptyFilters(), t: "m" };
+  goTo("anunturi");
 }

@@ -38,6 +38,7 @@ export async function fetchAll() {
 export const fetchChats = async () => ((await signedIn()) ? rpc("my_chats") : []);
 export const getPhoto = (id) => rpc("get_photo", { ad_id: id });
 export const publishAd = (a) => write("publish_ad", { a });
+export const updateAd = (id, a) => write("update_ad", { ad_id: id, a });
 export const setAd = (id, action) => write("set_ad", { ad_id: id, action });
 export const reportAd = (id) => write("report_ad", { ad_id: id });
 export const startRemoteChat = (id) => write("start_chat", { ad_id: id });

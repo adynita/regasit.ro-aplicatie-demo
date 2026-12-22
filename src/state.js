@@ -6,7 +6,11 @@ import { findMatches } from "./matching.js";
 
 // Starea aplicației. În modul demo stă toată în localStorage. În modul live, anunțurile și mesajele
 // vin de pe server, iar în browser rămân doar ciornele și ce ai văzut deja.
-export const app = { data: null, filters: null, type: "l", currentChat: null };
+export const app = { data: null, filters: null, type: "l", currentChat: null, editing: false };
+// Modificarea unui anunț are ciorna ei, ca să nu strice un anunț nou început.
+export const draftKey = () => (app.editing ? "edit" : app.type);
+// Fotografiile aduse de pe server, după id.
+export const photos = new Map();
 export const emptyFilters = () => ({ q: "", t: "", cat: "", county: "", city: "", km: "", from: "", to: "" });
 app.filters = emptyFilters();
 const KEY = LIVE ? "regasit-live" : "pierdut-gasit-demo";

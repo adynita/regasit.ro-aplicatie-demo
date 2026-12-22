@@ -1,4 +1,4 @@
-import { app, myMatches, unreadChats } from "./state.js";
+import { app, findAd, myMatches, unreadChats } from "./state.js";
 import { $ } from "./utils.js";
 import { renderAdmin } from "./views/admin.js";
 import { renderAds } from "./views/ads.js";
@@ -18,12 +18,17 @@ export function render() {
   const v = currentView();
   $("#hero").innerHTML = "";
   if ($("#dlg").open) $("#dlg").close();
+  app.editing = false;
   if (v === "potriviri") renderMatches();
   else if (v === "mesaje") renderChat();
   else if (v === "reguli") renderRules();
   else if (v === "admin") renderAdmin();
   else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();
-  else if (v === "pierdut" || v === "gasit") {
+  else if (v === "editare" && app.data.draft.edit) {
+    app.editing = true;
+    app.type = app.data.draft.edit.t;
+    renderForm();
+  } else if (v === "pierdut" || v === "gasit") {
     app.type = v === "gasit" ? "f" : "l";
     renderForm();
   } else renderAds();

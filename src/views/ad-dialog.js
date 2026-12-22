@@ -27,6 +27,7 @@ export function openAd(id) {
       : (A && f && !a.done
           ? `<button class="b k" data-a="handed" data-id="${id}">Am predat actul</button>`
           : "") +
+        `<button class="b" data-a="edit" data-id="${id}">Editează</button>` +
         `<button class="b" data-a="close" data-id="${id}">${f ? "A ajuns la proprietar" : "L-am recuperat"}</button><button class="lnk" data-a="del" data-id="${id}">Șterge</button>`;
   else
     act =
