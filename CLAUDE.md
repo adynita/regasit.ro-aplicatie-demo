@@ -37,6 +37,7 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - `supabase/schema.sql` plus fișierele numerotate (`002_…`) sunt sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
 - Autorul își poate edita anunțul (`update_ad`, `010`), fără să schimbe tipul sau categoria. Orice regulă nouă din `publish_ad` se pune și acolo.
 - `private.cleanup()` rulează zilnic prin pg_cron (03:17 UTC): anunțuri peste un an și conturi anonime nefolosite peste 30 de zile.
+- Publicare: Cloudflare Pages construiește din `main` la fiecare push; setările sunt în README. Netlify (vechea adresă) nu se mai actualizează.
 - Notificări: triggerele din `007` și `008` cheamă prin pg_net funcția de server `supabase/functions/notify`, care refolosește `matching.js`. Pe Supabase e publicat doar un fișier care o importă din GitHub, la un commit fix: după schimbări în potrivire sau în funcție, publică din nou funcția cu noul commit. Cheile VAPID se creează singure în `push_config` și nu se pun în cod.
 - La fiecare anunț nou, modificare (`011`, cel mult unul la 10 minute pe anunț) și raportare, `notify` trimite și un e-mail prin Resend către `push_config.admin_email`. Cheia e secretul `RESEND_API_KEY` al funcției. Fără domeniu verificat, Resend trimite doar la adresa contului Resend, deci nu poate fi folosit încă pentru utilizatori.
 - Ecranul `#admin` e pentru conturile din tabelul `admins` (adăugate manual, după codul afișat acolo).

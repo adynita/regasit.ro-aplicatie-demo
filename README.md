@@ -58,3 +58,7 @@ Deschide adresa afișată în terminal, de obicei `http://localhost:5173`.
 | `src/router.js`, `src/main.js` | navigarea și butoanele |
 
 Conturul hărții provine din Natural Earth (domeniu public).
+
+## Publicare pe Cloudflare Pages
+
+Proiect Pages legat de acest depozit: comanda `npm run build`, folderul `dist`, ramura `main`. Variabila `REGASIT_CONFIG` ține un JSON cu `url`, `key` (cheia publishable), `operator` și `contact`. După schimbarea adresei, actualizează `push_config.site` în baza de date.
