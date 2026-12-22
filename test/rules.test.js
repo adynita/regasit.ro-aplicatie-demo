@@ -191,3 +191,15 @@ test("e-mailul către administrator", async () => {
   assert.match(adminEmail(found, "", "report").subject, /^Anunț raportat \(găsit\)/);
   assert.match(adminEmail({ ...found, hidden: true }, "", "report").subject, /^Anunț ascuns după raportări/);
 });
+
+test("e-mailul de potrivire către administrator", async () => {
+  const { matchEmail } = await import("../supabase/functions/notify/recipients.js");
+  const l = { t: "l", owner: "a", cat: "electronice", title: "Ceas smart Samsung", desc: "", county: "CT", city: "2 Mai", area: "plajă", date: "2026-12-22" };
+  const f = { ...l, t: "f", owner: "b", title: "Ceas", q: "Ce culoare?", ans: "secret", date: "2026-12-23" };
+  const m = matchEmail(f, [l, { ...l, hidden: true }], "https://exemplu.ro");
+  assert.match(m.subject, /^Potrivire \d+%: Ceas și Ceas smart Samsung$/);
+  assert.match(m.text, /exemplu\.ro\/#admin/);
+  assert.doesNotMatch(m.text, /secret|aceluiași/);
+  assert.match(matchEmail(f, [{ ...l, owner: "b" }], "").text, /aceluiași utilizator/);
+  assert.equal(matchEmail(f, [{ ...l, cat: "chei" }], ""), null);
+});

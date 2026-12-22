@@ -36,7 +36,7 @@ export const policyHtml = (operator, contact) => {
         "Anunțurile și fotografiile sunt publice.",
         "Mesajele le văd cei doi participanți. Administratorul are acces tehnic la ele și le poate consulta pentru moderare sau securitate.",
         "Întrebarea de verificare o vede doar cine începe o conversație, iar răspunsul corect nu îi este trimis.",
-        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat, administratorul primește un e-mail cu textul anunțului, trimis prin Resend (SUA) și primit în Gmail (Google).",
+        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat și la fiecare potrivire, administratorul primește un e-mail cu textul anunțurilor, trimis prin Resend (SUA) și primit în Gmail (Google).",
         "Autoritățile, doar când legea ne obligă.",
       ) +
         "<p>Nu vindem datele. Furnizorii pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.</p>",

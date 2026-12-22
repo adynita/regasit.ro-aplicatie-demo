@@ -2,7 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { loadCoords } from "../../../src/localities.js";
-import { adminEmail, forMessage, forNewAd, forReport } from "./recipients.js";
+import { adminEmail, forMessage, forNewAd, forReport, matchEmail } from "./recipients.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
 const get = async (q) => {
@@ -24,39 +24,55 @@ async function recipients(kind, id, site) {
   }
   const ad = await get(db.from("ads").select(COLS).eq("id", id).single());
   if (kind === "report") return forReport(ad, admins);
+  return forNewAd(ad, await candidates(ad, site), admins);
+}
+
+// Anunțurile active cu care se poate potrivi. Încarcă și coordonatele, dacă vreunul e „Pe drum”.
+async function candidates(ad, site) {
   const others = await get(
     db.from("ads").select(COLS).eq("cat", ad.cat).neq("t", ad.t).eq("hidden", false).eq("closed", false).limit(1000),
   );
   if (site && [ad, ...others].some((a) => a.via)) await loadCoords(site + "/coordonate.json").catch(() => {});
-  return forNewAd(ad, others, admins);
+  return others;
 }
 
 // Trimite prin Resend. Cheia stă doar în secretele funcției (RESEND_API_KEY). Fără domeniu verificat, Resend acceptă
 // numai adresa contului Resend ca destinatar.
-async function emailAdmin(kind, id, cfg) {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key || !cfg.admin_email) return "oprit";
+async function send(key, to, mail, once) {
   try {
-    const ad = await get(db.from("ads").select(COLS).eq("id", id).single());
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${key.trim()}`,
         "Content-Type": "application/json",
         "User-Agent": "notify/1.0",
-        // La raportări și modificări nu punem cheie: se pot repeta pentru același anunț.
-        ...(kind === "ad" && { "Idempotency-Key": "anunt-" + id }),
+        ...(once && { "Idempotency-Key": once }),
       },
-      body: JSON.stringify({
-        from: "regasit.ro <onboarding@resend.dev>",
-        to: [cfg.admin_email],
-        ...adminEmail(ad, cfg.site, kind),
-      }),
+      body: JSON.stringify({ from: "regasit.ro <onboarding@resend.dev>", to: [to], ...mail }),
       signal: AbortSignal.timeout(10000),
     });
     if (r.ok) return "trimis";
     console.error("email", r.status, (await r.text()).slice(0, 200));
     return "eroare " + r.status;
+  } catch (e) {
+    console.error("email", e.message);
+    return "eroare";
+  }
+}
+
+// E-mail despre anunț și, la un anunț nou sau modificat, încă unul cu potrivirile lui.
+async function emailAdmin(kind, id, cfg) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key || !cfg.admin_email) return "oprit";
+  try {
+    const ad = await get(db.from("ads").select(COLS).eq("id", id).single());
+    // La raportări și modificări nu punem cheie: se pot repeta pentru același anunț.
+    const out = { anunt: await send(key, cfg.admin_email, adminEmail(ad, cfg.site, kind), kind === "ad" && "anunt-" + id) };
+    if (kind !== "report") {
+      const mail = matchEmail(ad, await candidates(ad, cfg.site), cfg.site);
+      if (mail) out.potrivire = await send(key, cfg.admin_email, mail, kind === "ad" && "potrivire-" + id);
+    }
+    return out;
   } catch (e) {
     console.error("email", e.message);
     return "eroare";

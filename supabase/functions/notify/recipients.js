@@ -60,6 +60,27 @@ export const adminEmail = (ad, site, kind = "ad") => ({
     `Îl poți ascunde sau șterge aici: ${site}/#admin`,
   ].join("\n"),
 });
+// E-mailul către administrator când un anunț nou sau modificat are potriviri. null dacă nu are.
+export function matchEmail(ad, others, site) {
+  const found = others
+    .filter((o) => o.t !== ad.t && !o.hidden && !o.closed)
+    .map((o) => ({ o, m: ad.t === "l" ? match(ad, o) : match(o, ad) }))
+    .filter((x) => x.m)
+    .sort((a, b) => b.m.s - a.m.s);
+  if (!found.length) return null;
+  const line = (a) => `${a.t === "l" ? "Pierdut" : "Găsit"}: ${a.title}${a.ini ? ` (${a.ini})` : ""}, ${placeOf(a)}, ${a.date.split("-").reverse().join(".")}`;
+  return {
+    subject: `Potrivire ${found[0].m.s}%: ${ad.title} și ${found[0].o.title}`.replace(/\s+/g, " ").slice(0, 200),
+    text: [
+      line(ad),
+      "",
+      found.length === 1 ? "Se potrivește cu:" : `Se potrivește cu ${found.length} anunțuri:`,
+      ...found.slice(0, 5).flatMap(({ o, m }) => ["", `${m.s}% · ${line(o)}`, m.why.join(" · "), ...(o.owner === ad.owner ? ["Ambele anunțuri sunt ale aceluiași utilizator."] : [])]),
+      "",
+      `Vezi anunțurile aici: ${site}/#admin`,
+    ].join("\n"),
+  };
+}
 export const forReport = (ad, admins) =>
   admins.map((user) => ({
     user,
