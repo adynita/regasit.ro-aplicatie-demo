@@ -180,3 +180,11 @@ test("cine primește notificările", async () => {
   assert.equal(forMessage({ sender: "u2" }, { id: "c", starter: "u1" }, f)[0].user, "u1");
   assert.equal(forReport(f, ["adm"])[0].view, "admin");
 });
+
+test("e-mailul către administrator", async () => {
+  const { adminEmail } = await import("../supabase/functions/notify/recipients.js");
+  const m = adminEmail({ ...found, title: "Portofel\nmaro", ans: "secret" }, "https://exemplu.ro");
+  assert.equal(m.subject, "Anunț nou (găsit): Portofel maro, Iași");
+  assert.match(m.text, /https:\/\/exemplu\.ro\/#admin/);
+  assert.ok(!m.text.includes("secret"));
+});

@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }

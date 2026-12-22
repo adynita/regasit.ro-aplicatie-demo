@@ -45,6 +45,18 @@ export const forMessage = (msg, chat, ad) => [
     tag: "mesaj-" + chat.id,
   },
 ];
+// E-mailul către administrator la un anunț nou: doar text, fără fotografie și fără răspunsul de verificare.
+export const adminEmail = (ad, site) => ({
+  subject: `Anunț nou (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
+  text: [
+    `${ad.title}${ad.ini ? ` (${ad.ini})` : ""}, ${kindOf(ad)}`,
+    `Loc: ${[placeOf(ad), ad.area].filter(Boolean).join(", ")}`,
+    `Data: ${ad.date.split("-").reverse().join(".")}`,
+    ...(ad.desc ? ["", ad.desc] : []),
+    "",
+    `Îl poți ascunde sau șterge aici: ${site}/#admin`,
+  ].join("\n"),
+});
 export const forReport = (ad, admins) =>
   admins.map((user) => ({
     user,
