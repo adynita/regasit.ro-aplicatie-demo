@@ -42,11 +42,19 @@ test("județele vecine se potrivesc doar cu mai multe dovezi", () => {
   const a = { ...lost, title: "Portofel maro", desc: "din piele Tommy" };
   const b = { ...a, id: "2", t: "f", date: "2026-12-11", county: "VS", city: "Vaslui" };
   assert.equal(match(a, b).s, 70);
-  assert.match(match(a, b).why.join(), /județe vecine \(Iași, Iași \/ Vaslui, Vaslui\)/);
+  assert.match(match(a, b).why.join(), /județe apropiate \(Iași \/ Vaslui\)/);
   assert.equal(match(a, { ...b, title: "Portofel", desc: "maro" }), null); // două cuvinte comune nu ajung
   assert.equal(match(a, { ...b, county: "CJ" }), null);
   assert.ok(match(lostId, { ...foundId, county: "VS", city: "Vaslui" }));
   assert.equal(match(lostId, { ...foundId, county: "VS", city: "Vaslui", ini: "B. C." }), null);
+});
+
+test("Bucureștiul se potrivește cu județele din jur", () => {
+  const b = { ...lost, county: "B", city: "București", title: "Portofel maro", desc: "din piele" };
+  const near = (county) => match(b, { ...b, id: "2", t: "f", date: "2026-12-11", county, city: "Ploiești" });
+  for (const c of ["IF", "PH", "DB", "GR", "CL", "IL"]) assert.equal(near(c)?.s, 60, c);
+  for (const c of ["BV", "AG", "TR", "CT"]) assert.equal(near(c), null, c);
+  assert.match(near("PH").why.join(), /\(București \/ Ploiești, Prahova\)/);
 });
 
 test("lista județelor vecine este completă și simetrică", () => {

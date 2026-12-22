@@ -26,14 +26,17 @@ export function match(l, f) {
   const n = daysBetween(l.date, f.date),
     near = n <= 7 ? 15 : n <= 30 ? 8 : 0,
     same = home && l.city === f.city,
-    place = (a) => `${a.city}, ${COUNTIES[a.county][0]}`,
+    place = (a) => {
+      const c = COUNTIES[a.county][0];
+      return c === a.city ? c : `${a.city}, ${c}`;
+    },
     why = [
       "aceeași categorie",
       same
         ? l.city
         : home
           ? `același județ, altă localitate (${l.city} / ${f.city})`
-          : `județe vecine (${place(l)} / ${place(f)})`,
+          : `județe apropiate (${place(l)} / ${place(f)})`,
     ];
   let s = 40 + near - (same ? 0 : home ? 15 : 25);
   if (l.cat === "acte") {
