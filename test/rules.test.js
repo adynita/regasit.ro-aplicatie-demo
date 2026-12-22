@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTIES, NEIGHBOURS } from "../src/constants.js";
-import { findLocality, loadLocalities } from "../src/localities.js";
+import { findLocality, loadLocalities, placesWithin } from "../src/localities.js";
 import { match, findMatches } from "../src/matching.js";
 import { checkText, maskPersonalData } from "../src/moderation.js";
 import { createDemoData } from "../src/demo-data.js";
@@ -69,6 +69,19 @@ test("sectoarele Bucureștiului", async () => {
   const list = await loadLocalities("B");
   assert.equal(findLocality(list, S3).name, S3);
   assert.equal(findLocality(list, "București").name, "București");
+});
+
+test("localitățile din jur, și peste granița județului", () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../public/${f}`, import.meta.url), "utf8"));
+  const all = read("coordonate.json");
+  for (const c of Object.keys(COUNTIES))
+    if (c !== "B") assert.deepEqual(read(`localitati/${c}.json`).filter((x) => !all[c][x]), [], c);
+  const near = placesWithin(all, "IS", "Iași", 20);
+  assert.ok(near.has("IS|Iași") && near.has("IS|Miroslava") && !near.has("IS|Pașcani"));
+  assert.ok(placesWithin(all, "B", "București", 20).has("IF|Otopeni"));
+  assert.ok(placesWithin(all, "IF", "Otopeni", 20).has("B|București"));
+  assert.ok(placesWithin(all, "PH", "Ploiești", 50).size > placesWithin(all, "PH", "Ploiești", 10).size);
+  assert.equal(placesWithin(all, "IS", "Inventat", 20), null);
 });
 
 test("lista județelor vecine este completă și simetrică", () => {

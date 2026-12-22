@@ -5,7 +5,7 @@ import { currentView, goTo, render } from "./router.js";
 import { app, emptyFilters, findAd, load, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
 import { openAd } from "./views/ad-dialog.js";
-import { renderAds, renderChips, renderResults, romaniaMap } from "./views/ads.js";
+import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
 import { publishDraft, renderForm, renderFormAside } from "./views/form.js";
 import { HAS_POLICY } from "./views/privacy.js";
@@ -33,12 +33,13 @@ const ACT = {
   chat: startChat,
   county: (c) => {
     app.filters.county = app.filters.county === c ? "" : c;
-    app.filters.city = "";
+    app.filters.city = app.filters.km = "";
     renderAds();
     $("#res").scrollIntoView({ block: "center" });
   },
   chip: (v, e) => {
     app.filters[e.dataset.k] = v;
+    if (e.dataset.k === "city") app.filters.km = "";
     renderChips();
     renderResults();
   },
@@ -142,10 +143,16 @@ document.addEventListener("input", (e) => {
   if (d.f) {
     app.filters[d.f] = e.target.value;
     if (d.f === "county") {
-      app.filters.city = "";
+      app.filters.city = app.filters.km = "";
       $("#map").outerHTML = romaniaMap();
       renderChips();
     }
+    if (d.f === "city") {
+      if (!e.target.value) app.filters.km = "";
+      renderChips();
+      $("#f-city").focus();
+    }
+    updateNearby();
     renderResults();
   } else if (d.d) {
     app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;

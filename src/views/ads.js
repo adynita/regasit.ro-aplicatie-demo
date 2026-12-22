@@ -1,16 +1,34 @@
 import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS } from "../constants.js";
+import { loadLocalities, loadNearby, placeKey } from "../localities.js";
 import { app, isMine, myMatches } from "../state.js";
 import { $, countLabel, escapeHtml, fold } from "../utils.js";
 import { card, counties, countyName, name, options } from "./shared.js";
 
+// Localitățile din jurul celei alese: { id, places } sau { id, error }.
+let nearby = null;
+const nearbyId = () => [app.filters.county, app.filters.city, app.filters.km].join("|");
+export async function updateNearby() {
+  const f = app.filters,
+    id = nearbyId();
+  if (!f.km || nearby?.id === id) return;
+  nearby = { id };
+  const places = await loadNearby(f.county, f.city, +f.km).catch(() => null);
+  if (nearbyId() !== id) return;
+  nearby = { id: places ? id : "", places, error: !places };
+  if ($("#res")) renderResults();
+}
+const inPlace = (a) => {
+  const f = app.filters;
+  if (f.km && nearby?.id === nearbyId() && nearby.places?.has(placeKey(a.county, a.city))) return true;
+  return (!f.county || a.county === f.county) && (!f.city || a.city === f.city);
+};
 export const filteredAds = () =>
   app.data.ads
     .filter(
       (a) =>
         (!app.filters.t || (app.filters.t === "m" ? isMine(a) : a.t === app.filters.t)) &&
         (!app.filters.cat || a.cat === app.filters.cat) &&
-        (!app.filters.county || a.county === app.filters.county) &&
-        (!app.filters.city || a.city === app.filters.city) &&
+        inPlace(a) &&
         (!app.filters.from || a.date >= app.filters.from) &&
         (!app.filters.to || a.date <= app.filters.to) &&
         fold(app.filters.q)
@@ -34,7 +52,7 @@ export function romaniaMap() {
 export function renderResults() {
   const r = filteredAds();
   $("#res").innerHTML =
-    `<div class="rowx"><b aria-live="polite">${countLabel(r.length, "anunț", "anunțuri")}</b>${Object.values(app.filters).some(Boolean) ? '<button class="lnk" data-a="clear">Șterge filtrele</button>' : ""}</div>` +
+    `<div class="rowx"><b aria-live="polite">${countLabel(r.length, "anunț", "anunțuri")}</b>${Object.values(app.filters).some(Boolean) ? '<button class="lnk" data-a="clear">Șterge filtrele</button>' : ""}</div>${app.filters.km && nearby?.error ? '<p class="bad" role="alert">Nu am putut încărca localitățile din jur. Reîncarcă pagina și încearcă din nou.</p>' : ""}` +
     (r.length
       ? `<div class="grid">${r.map(card).join("")}</div>`
       : `<div class="empty"><h3>Niciun anunț pentru filtrele alese</h3><p>Publică un anunț și te anunțăm când apare ceva asemănător.</p><a class="b k" href="#pierdut">Publică „Am pierdut”</a></div>`);
@@ -51,10 +69,25 @@ export function renderAds() {
   renderChips();
   renderResults();
 }
+const around = (only) =>
+  `<label class="town">În jur<select id="f-km" data-f="km">${options([["", only], ...["10", "20", "50"].map((k) => [k, `Până la ${k} km`])], app.filters.km)}</select></label>`;
+const townOptions = (towns, all) => {
+  const v = app.filters.city,
+    group = (t, l) =>
+      l.length
+        ? `<optgroup label="${t}">${options(
+            l.map((x) => [x, x]),
+            v,
+          )}</optgroup>`
+        : "",
+    rest = all.filter((x) => !towns.includes(x));
+  if (v && !towns.includes(v) && !rest.includes(v)) rest.unshift(v);
+  return options([["", "Tot județul"]], v) + group("Cu anunțuri", towns) + group("Alte localități", rest);
+};
 export function renderChips() {
   const c = (k, v, n) =>
     `<button class="chip" data-a="chip" data-k="${k}" data-id="${v}" aria-pressed="${app.filters[k] === v}">${n}</button>`;
-  // La București se alege sectorul, la județe una dintre localitățile care au anunțuri.
+  // La București se alege sectorul, la județe localitatea. Cele cu anunțuri apar primele.
   const towns = [
     ...new Set(app.data.ads.filter((a) => a.county === app.filters.county).map((a) => a.city)),
   ].sort((a, b) => a.localeCompare(b, "ro"));
@@ -63,9 +96,10 @@ export function renderChips() {
       ? c("city", "", "Tot Bucureștiul") +
         SECTORS.map((x, i) => c("city", x, `Sectorul ${i + 1}`)).join("") +
         c("city", "București", "Sector necunoscut") +
+        (app.filters.city ? "" : around("Doar București")) +
         '<span style="flex-basis:100%"></span>'
-      : app.filters.county && towns.length
-        ? `<label class="town">Localitate<select id="f-city" data-f="city">${options([["", "Tot județul"], ...towns.map((x) => [x, x])], app.filters.city)}</select></label><span style="flex-basis:100%"></span>`
+      : app.filters.county
+        ? `<label class="town">Localitate<select id="f-city" data-f="city">${townOptions(towns, [])}</select></label>${app.filters.city ? around("Doar localitatea") : ""}<span style="flex-basis:100%"></span>`
         : "";
   $("#ch").innerHTML =
     places +
@@ -78,4 +112,11 @@ export function renderChips() {
     Object.entries(CATEGORIES)
       .map(([k, n]) => c("cat", k, n))
       .join("");
+  const { county } = app.filters;
+  if (county && county !== "B")
+    loadLocalities(county)
+      .then((all) => {
+        if (app.filters.county === county && $("#f-city")) $("#f-city").innerHTML = townOptions(towns, all);
+      })
+      .catch(() => {});
 }

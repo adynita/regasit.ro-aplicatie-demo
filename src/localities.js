@@ -32,3 +32,27 @@ export function findLocality(list, text) {
       : "Nu găsesc localitatea în acest județ. Alege una din listă.",
   };
 }
+
+// Coordonatele tuturor localităților. Se încarcă doar când cineva caută „în jur”.
+let coords;
+const loadCoords = () =>
+  (coords ||= fetch("./coordonate.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .catch((e) => {
+      coords = null;
+      throw e;
+    }));
+// Sectoarele sunt tratate ca un singur loc.
+export const placeKey = (county, city) => (county === "B" ? "B|București" : `${county}|${city}`);
+export function placesWithin(all, county, city, km) {
+  const from = all[county]?.[county === "B" ? "București" : city],
+    found = new Set();
+  if (!from) return null;
+  const rad = Math.PI / 180,
+    kx = 111.32 * Math.cos(from[0] * rad); // la distanțe mici, Pământul e aproape plat
+  for (const [c, list] of Object.entries(all))
+    for (const [n, [lat, lng]] of Object.entries(list))
+      if (Math.hypot((lat - from[0]) * 111.2, (lng - from[1]) * kx) <= km) found.add(placeKey(c, n));
+  return found;
+}
+export const loadNearby = async (county, city, km) => placesWithin(await loadCoords(), county, city, km);
