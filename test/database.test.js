@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -201,8 +201,12 @@ test("baza de date", async (t) => {
     const edit = (u, a) => as(db, u, "select update_ad($1, $2)", [id, a]);
     const row = async () => (await db.query("select title, q, photo, t, cat, (select ans from ad_answers where ad = ads.id) ans from ads where id = $1", [id])).rows[0];
     const before = await row();
-    await edit(U[4], { ...found, title: "Portofel negru", q: "", ans: "", t: "l", cat: "acte" });
+    await edit(U[4], { ...found, title: "Portofel negru", q: "", ans: "", t: "l" });
     assert.deepEqual(await row(), { ...before, title: "Portofel negru" });
+    await edit(U[4], { ...found, cat: "electronice", q: "", ans: "" });
+    assert.equal((await row()).cat, "electronice");
+    await assert.rejects(edit(U[4], { ...found, cat: "acte", title: "Carte de identitate", ini: "A. B." }), /Acte/);
+    await edit(U[4], { ...found, title: "Portofel negru", q: "", ans: "" });
     await edit(U[4], { ...found, q: "Ce culoare are?", ans: "verde" });
     assert.equal((await row()).ans, "verde");
     await assert.rejects(edit(U[4], { ...found, q: "Alta?", ans: "" }), /răspunsul/);

@@ -73,9 +73,10 @@ export function renderForm() {
   $("#app").innerHTML =
     `<h2>${app.editing ? "Editează anunțul" : f ? "Am găsit ceva" : "Am pierdut ceva"}</h2><div class="form"><form id="fm" novalidate>
  ${
-   app.editing
-     ? `<p class="mut">${f ? "Găsit" : "Pierdut"} · ${CATEGORIES[D.cat]}. Tipul și categoria nu se pot schimba; pentru asta șterge anunțul și publică altul.</p>`
-     : `<fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
+   app.editing && A
+     ? `<p class="mut">${f ? "Găsit" : "Pierdut"} · ${CATEGORIES.acte}. La acte, tipul și categoria nu se pot schimba; pentru asta șterge anunțul și publică altul.</p>`
+     : `${app.editing ? `<p class="mut">${f ? "Găsit" : "Pierdut"}. Tipul nu se poate schimba.</p>` : ""}<fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
+         .filter(([k]) => !(app.editing && k === "acte"))
          .map(
            ([k, n]) =>
              `<button type="button" class="chip" data-a="fcat" data-id="${k}" aria-pressed="${D.cat === k}">${n}</button>`,
