@@ -37,7 +37,7 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - `supabase/schema.sql` plus fișierele numerotate (`002_…`) sunt sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
 - `private.cleanup()` rulează zilnic prin pg_cron (03:17 UTC): anunțuri peste un an și conturi anonime nefolosite peste 30 de zile.
 - Notificări: triggerele din `007` și `008` cheamă prin pg_net funcția de server `supabase/functions/notify`, care refolosește `matching.js`. Pe Supabase e publicat doar un fișier care o importă din GitHub, la un commit fix: după schimbări în potrivire sau în funcție, publică din nou funcția cu noul commit. Cheile VAPID se creează singure în `push_config` și nu se pun în cod.
-- La fiecare anunț nou, `notify` trimite și un e-mail prin Resend către `push_config.admin_email`. Cheia e secretul `RESEND_API_KEY` al funcției. Fără domeniu verificat, Resend trimite doar la adresa contului Resend, deci nu poate fi folosit încă pentru utilizatori.
+- La fiecare anunț nou și la fiecare raportare, `notify` trimite și un e-mail prin Resend către `push_config.admin_email`. Cheia e secretul `RESEND_API_KEY` al funcției. Fără domeniu verificat, Resend trimite doar la adresa contului Resend, deci nu poate fi folosit încă pentru utilizatori.
 - Ecranul `#admin` e pentru conturile din tabelul `admins` (adăugate manual, după codul afișat acolo).
 - Lista de cuvinte obscene e în `moderation.js` și în `private.is_rude`. Schimbă-le împreună.
 - Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.

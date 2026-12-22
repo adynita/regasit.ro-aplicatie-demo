@@ -31,7 +31,7 @@ async function recipients(kind, id, site) {
 
 // Trimite prin Resend. Cheia stă doar în secretele funcției (RESEND_API_KEY). Fără domeniu verificat, Resend acceptă
 // numai adresa contului Resend ca destinatar.
-async function emailAdmin(id, cfg) {
+async function emailAdmin(kind, id, cfg) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key || !cfg.admin_email) return "oprit";
   try {
@@ -42,12 +42,13 @@ async function emailAdmin(id, cfg) {
         Authorization: `Bearer ${key.trim()}`,
         "Content-Type": "application/json",
         "User-Agent": "notify/1.0",
-        "Idempotency-Key": "anunt-" + id,
+        // La raportări nu punem cheie: același anunț poate fi raportat de mai multe ori.
+        ...(kind === "ad" && { "Idempotency-Key": "anunt-" + id }),
       },
       body: JSON.stringify({
-        from: "Anunturi noi <onboarding@resend.dev>",
+        from: "regasit.ro <onboarding@resend.dev>",
         to: [cfg.admin_email],
-        ...adminEmail(ad, cfg.site),
+        ...adminEmail(ad, cfg.site, kind === "report"),
       }),
       signal: AbortSignal.timeout(10000),
     });
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
       ({ vapid } = await get(db.from("push_config").select("vapid").single()));
     }
     if (kind === "init") return Response.json({ ok: true });
-    const email = kind === "ad" ? await emailAdmin(id, cfg) : undefined;
+    const email = kind === "msg" ? undefined : await emailAdmin(kind, id, cfg);
     webpush.setVapidDetails(cfg.site, vapid.publicKey, vapid.privateKey);
     const list = await recipients(kind, id, cfg.site);
     const subs = list.length

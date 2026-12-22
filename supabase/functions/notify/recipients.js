@@ -6,6 +6,7 @@ const placeOf = (a) =>
   points(a)
     .map((p) => p.city)
     .join(" → ");
+const reportTitle = (ad) => (ad.hidden ? "Anunț ascuns după raportări" : "Anunț raportat");
 const kindOf = (a) => (a.t === "l" ? "pierdut" : "găsit");
 
 // ad: anunțul nou; others: anunțurile active cu care se poate potrivi; admins: id-urile administratorilor
@@ -45,22 +46,23 @@ export const forMessage = (msg, chat, ad) => [
     tag: "mesaj-" + chat.id,
   },
 ];
-// E-mailul către administrator la un anunț nou: doar text, fără fotografie și fără răspunsul de verificare.
-export const adminEmail = (ad, site) => ({
-  subject: `Anunț nou (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
+// E-mailul către administrator la un anunț nou sau raportat: doar text, fără fotografie și fără răspunsul de verificare.
+export const adminEmail = (ad, site, report = false) => ({
+  subject: `${report ? reportTitle(ad) : "Anunț nou"} (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
   text: [
     `${ad.title}${ad.ini ? ` (${ad.ini})` : ""}, ${kindOf(ad)}`,
     `Loc: ${[placeOf(ad), ad.area].filter(Boolean).join(", ")}`,
     `Data: ${ad.date.split("-").reverse().join(".")}`,
     ...(ad.desc ? ["", ad.desc] : []),
     "",
+    ...(report ? [ad.hidden ? "Anunțul nu mai apare pe site." : "Anunțul încă apare pe site.", ""] : []),
     `Îl poți ascunde sau șterge aici: ${site}/#admin`,
   ].join("\n"),
 });
 export const forReport = (ad, admins) =>
   admins.map((user) => ({
     user,
-    title: ad.hidden ? "Anunț ascuns după raportări" : "Anunț raportat",
+    title: reportTitle(ad),
     body: `${ad.title}, ${placeOf(ad)}`,
     view: "admin",
     tag: "raport-" + ad.id,
