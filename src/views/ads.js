@@ -54,16 +54,21 @@ export function renderAds() {
 export function renderChips() {
   const c = (k, v, n) =>
     `<button class="chip" data-a="chip" data-k="${k}" data-id="${v}" aria-pressed="${app.filters[k] === v}">${n}</button>`;
-  // Filtrul pe sectoare apare doar pentru București.
-  const sectors =
+  // La București se alege sectorul, la județe una dintre localitățile care au anunțuri.
+  const towns = [
+    ...new Set(app.data.ads.filter((a) => a.county === app.filters.county).map((a) => a.city)),
+  ].sort((a, b) => a.localeCompare(b, "ro"));
+  const places =
     app.filters.county === "B"
       ? c("city", "", "Tot Bucureștiul") +
         SECTORS.map((x, i) => c("city", x, `Sectorul ${i + 1}`)).join("") +
         c("city", "București", "Sector necunoscut") +
         '<span style="flex-basis:100%"></span>'
-      : "";
+      : app.filters.county && towns.length
+        ? `<label class="town">Localitate<select id="f-city" data-f="city">${options([["", "Tot județul"], ...towns.map((x) => [x, x])], app.filters.city)}</select></label><span style="flex-basis:100%"></span>`
+        : "";
   $("#ch").innerHTML =
-    sectors +
+    places +
     c("t", "", "Toate") +
     c("t", "l", "Pierdute") +
     c("t", "f", "Găsite") +

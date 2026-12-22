@@ -299,6 +299,10 @@ label > textarea {
   align-items: end;
   margin: 16px 0 12px;
 }
+.town {
+  width: 100%;
+  max-width: 360px;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
