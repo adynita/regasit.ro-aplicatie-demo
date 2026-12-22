@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { COUNTIES } from "../src/constants.js";
+import { findLocality } from "../src/localities.js";
 import { match, findMatches } from "../src/matching.js";
 import { checkText, maskPersonalData } from "../src/moderation.js";
 import { createDemoData } from "../src/demo-data.js";
@@ -10,6 +13,7 @@ const lost = {
   cat: "portofele",
   title: "Portofel maro",
   desc: "din piele",
+  county: "IS",
   city: "Iași",
   date: "2026-12-10",
 };
@@ -21,10 +25,26 @@ test("anunțurile asemănătoare se potrivesc", () => {
   assert.ok(match(lost, found).s >= 60);
 });
 
-test("alt oraș, altă categorie sau găsit înainte de pierdere nu se potrivesc", () => {
-  assert.equal(match(lost, { ...found, city: "Cluj-Napoca" }), null);
+test("alt județ, altă categorie sau găsit înainte de pierdere nu se potrivesc", () => {
+  assert.equal(match(lost, { ...found, county: "CJ", city: "Cluj-Napoca" }), null);
   assert.equal(match(lost, { ...found, cat: "chei" }), null);
   assert.equal(match(lost, { ...found, date: "2026-12-09" }), null);
+});
+
+test("altă localitate din județ se potrivește, cu scor mai mic", () => {
+  const near = { ...found, city: "Podu Iloaiei" };
+  assert.ok(match(lost, near).s < match(lost, found).s);
+  assert.ok(match(lostId, { ...foundId, city: "Podu Iloaiei" }));
+  assert.equal(match({ ...lost, title: "Rucsac maro", desc: "" }, near), null); // un singur cuvânt comun
+});
+
+test("localitățile sunt recunoscute și cele cu același nume cer alegere", () => {
+  const list = JSON.parse(readFileSync(new URL("../public/localitati/SV.json", import.meta.url), "utf8"));
+  assert.equal(findLocality(list, "campulung  moldovenesc").name, "Câmpulung Moldovenesc");
+  assert.match(findLocality(list, "Oraș inventat").error, /Nu găsesc/);
+  const twin = list.find((x) => x.includes("(")).replace(/ \(.*/, "");
+  assert.match(findLocality(list, twin).error, /mai multe/);
+  for (const c of Object.keys(COUNTIES)) if (c !== "B") assert.ok(readFileSync(new URL(`../public/localitati/${c}.json`, import.meta.url)).length > 500);
 });
 
 test("actele se potrivesc doar cu același tip și aceleași inițiale", () => {

@@ -1,7 +1,7 @@
-import { CATEGORIES, CITIES, ROMANIA_PATH } from "../constants.js";
+import { CATEGORIES, COUNTIES, ROMANIA_PATH } from "../constants.js";
 import { app, isMine, myMatches } from "../state.js";
 import { $, countLabel, escapeHtml, fold } from "../utils.js";
-import { cities, card, name, options } from "./shared.js";
+import { card, counties, countyName, name, options } from "./shared.js";
 
 export const filteredAds = () =>
   app.data.ads
@@ -9,23 +9,25 @@ export const filteredAds = () =>
       (a) =>
         (!app.filters.t || (app.filters.t === "m" ? isMine(a) : a.t === app.filters.t)) &&
         (!app.filters.cat || a.cat === app.filters.cat) &&
-        (!app.filters.city || a.city === app.filters.city) &&
+        (!app.filters.county || a.county === app.filters.county) &&
         (!app.filters.from || a.date >= app.filters.from) &&
         (!app.filters.to || a.date <= app.filters.to) &&
         fold(app.filters.q)
           .split(/\s+/)
-          .every((w) => fold([a.title, a.desc, a.area, a.city].join(" ")).includes(w)),
+          .every((w) => fold([a.title, a.desc, a.area, a.city, countyName(a)].join(" ")).includes(w)),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
 export function romaniaMap() {
-  const n = (c) => app.data.ads.filter((a) => a.city === c && !a.closed).length;
-  return `<svg id="map" viewBox="-2 0 644 460" role="group" aria-label="Harta României cu numărul de anunțuri pe oraș"><path d="${ROMANIA_PATH}"/>${Object.entries(
-    CITIES,
-  )
-    .map(
-      ([c, [x, y, dx, dy]]) =>
-        `<g role="button" tabindex="0" data-a="city" data-id="${c}" class="${app.filters.city === c ? "on" : ""}" aria-label="${c}: ${countLabel(n(c), "anunț", "anunțuri")}"><circle cx="${x}" cy="${y}" r="16"/><text class="c" x="${x}" y="${y + 6}">${n(c)}</text><text x="${x + dx}" y="${y + dy}" text-anchor="middle">${c}</text></g>`,
-    )
+  const n = (c) => app.data.ads.filter((a) => a.county === c && !a.closed).length;
+  // Județele cu anunțuri se desenează ultimele, ca să fie deasupra punctelor goale.
+  const list = Object.entries(COUNTIES)
+    .map(([c, v]) => [c, v, n(c)])
+    .sort((a, b) => a[2] - b[2]);
+  return `<svg id="map" viewBox="-2 0 644 460" role="group" aria-label="Harta României cu numărul de anunțuri pe județ"><path d="${ROMANIA_PATH}"/>${list
+    .map(([c, [t, x, y], k]) => {
+      const on = app.filters.county === c;
+      return `<g role="button" tabindex="0" data-a="county" data-id="${c}" class="${on ? "on" : ""}${k ? "" : " zero"}" aria-pressed="${on}" aria-label="${t}: ${countLabel(k, "anunț", "anunțuri")}"><title>${t}: ${countLabel(k, "anunț", "anunțuri")}</title><circle class="hit" cx="${x}" cy="${y}" r="16"/><circle cx="${x}" cy="${y}" r="${k ? 16 : 5}"/>${k ? `<text class="c" x="${x}" y="${y + 6}">${k}</text>` : ""}${k || on ? `<text class="l" x="${x}" y="${y - 21}" text-anchor="middle">${t}</text>` : ""}</g>`;
+    })
     .join("")}</svg>`;
 }
 export function renderResults() {
@@ -44,7 +46,7 @@ export function renderAds() {
     (m.length
       ? `<div class="alert"><p><b>${m.length === 1 ? "O potrivire nouă" : m.length + " potriviri noi"} pentru anunțurile tale.</b> ${m.map((x) => name(isMine(x.l) ? x.l : x.f)).join("; ")}</p><a class="b" href="#potriviri">Vezi potrivirile</a></div>`
       : "") +
-    `<h2>Anunțuri recente</h2><div class="fil"><label>Caută<input id="f-q" data-f="q" type="search" placeholder="ex. căști negre" value="${escapeHtml(app.filters.q)}"></label><label>Oraș<select id="f-city" data-f="city">${options([["", "Toată țara"], ...cities], app.filters.city)}</select></label><label>De la data<input id="f-from" data-f="from" type="date" value="${app.filters.from}"></label><label>Până la data<input id="f-to" data-f="to" type="date" value="${app.filters.to}"></label></div><div class="chips" id="ch"></div><div id="res"></div>`;
+    `<h2>Anunțuri recente</h2><div class="fil"><label>Caută<input id="f-q" data-f="q" type="search" placeholder="ex. căști negre sau un sat" value="${escapeHtml(app.filters.q)}"></label><label>Județ<select id="f-county" data-f="county">${options([["", "Toată țara"], ...counties], app.filters.county)}</select></label><label>De la data<input id="f-from" data-f="from" type="date" value="${app.filters.from}"></label><label>Până la data<input id="f-to" data-f="to" type="date" value="${app.filters.to}"></label></div><div class="chips" id="ch"></div><div id="res"></div>`;
   renderChips();
   renderResults();
 }

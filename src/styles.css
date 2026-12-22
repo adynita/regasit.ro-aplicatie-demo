@@ -184,7 +184,20 @@ nav a[aria-current] {
 #map circle {
   fill: var(--found);
 }
+#map .hit {
+  fill: transparent !important;
+}
+#map .l {
+  paint-order: stroke;
+  stroke: var(--map);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+#map g.zero circle {
+  opacity: 0.45;
+}
 #map g.on circle {
+  opacity: 1;
   fill: var(--lost);
 }
 #map .c {

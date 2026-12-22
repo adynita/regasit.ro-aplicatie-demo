@@ -31,8 +31,8 @@ const ACT = {
   x: () => $("#dlg").close(),
   go: goTo,
   chat: startChat,
-  city: (c) => {
-    app.filters.city = app.filters.city === c ? "" : c;
+  county: (c) => {
+    app.filters.county = app.filters.county === c ? "" : c;
     renderAds();
     $("#res").scrollIntoView({ block: "center" });
   },
@@ -63,7 +63,7 @@ const ACT = {
   },
   fact: (id) => {
     const a = findAd(id);
-    app.data.draft.f = { cat: "acte", doc: a.title, ini: a.ini, city: a.city, date: daysAgo(0) };
+    app.data.draft.f = { cat: "acte", doc: a.title, ini: a.ini, county: a.county, city: a.city, date: daysAgo(0) };
     save();
     goTo("gasit");
   },
@@ -133,7 +133,7 @@ document.addEventListener("keydown", (e) => {
   const g = e.target.closest?.("#map g");
   if (g && (e.key === "Enter" || e.key === " ")) {
     e.preventDefault();
-    ACT.city(g.dataset.id);
+    ACT.county(g.dataset.id);
   }
 });
 document.addEventListener("input", (e) => {
@@ -141,11 +141,16 @@ document.addEventListener("input", (e) => {
   if (d.f) {
     app.filters[d.f] = e.target.value;
     renderResults();
-    if (d.f === "city") $("#map").outerHTML = romaniaMap();
+    if (d.f === "county") $("#map").outerHTML = romaniaMap();
   } else if (d.d) {
     app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save();
-    renderFormAside();
+    if (d.d === "county") {
+      delete app.data.draft[app.type].city;
+      save();
+      renderForm();
+      $(e.target.value === "B" ? "#p-area" : "#p-city")?.focus();
+    } else renderFormAside();
   }
 });
 document.addEventListener("change", (e) => {

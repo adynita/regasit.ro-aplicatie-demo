@@ -1,11 +1,12 @@
 import { LIVE, fetchAll, fetchChats } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
+import { countyOf } from "./constants.js";
 import { findMatches } from "./matching.js";
 
 // Starea aplicației. În modul demo stă toată în localStorage. În modul live, anunțurile și mesajele
 // vin de pe server, iar în browser rămân doar ciornele și ce ai văzut deja.
 export const app = { data: null, filters: null, type: "l", currentChat: null };
-export const emptyFilters = () => ({ q: "", t: "", cat: "", city: "", from: "", to: "" });
+export const emptyFilters = () => ({ q: "", t: "", cat: "", county: "", from: "", to: "" });
 app.filters = emptyFilters();
 const KEY = LIVE ? "regasit-live" : "pierdut-gasit-demo";
 export function load() {
@@ -13,6 +14,7 @@ export function load() {
     app.data = JSON.parse(localStorage.getItem(KEY));
   } catch {}
   if (app.data?.v !== 1) app.data = LIVE ? { v: 1, seen: [], draft: {}, read: {} } : createDemoData();
+  for (const a of app.data.ads || []) a.county ||= countyOf(a.city); // date demo salvate înainte de județe
   if (LIVE) Object.assign(app.data, { ads: [], chats: [] });
 }
 export const save = () => {

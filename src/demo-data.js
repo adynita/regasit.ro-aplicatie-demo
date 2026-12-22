@@ -1,3 +1,4 @@
+import { countyOf } from "./constants.js";
 import { daysAgo } from "./utils.js";
 
 // Anunțuri și conversații inventate. Câmpurile unui anunț sunt descrise în README.
@@ -290,6 +291,7 @@ export const createDemoData = () => ({
       t,
       cat,
       title,
+      county: countyOf(city),
       city,
       area,
       date: daysAgo(d),

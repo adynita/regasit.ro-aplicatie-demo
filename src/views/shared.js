@@ -1,11 +1,13 @@
 import { picture } from "../art.js";
-import { CITIES } from "../constants.js";
+import { COUNTIES } from "../constants.js";
 import { isMine } from "../state.js";
 import { escapeHtml, formatDate } from "../utils.js";
 
 export const tag = (a) =>
   `<span class="tag ${a.t}">${a.closed ? "Recuperat" : a.t === "l" ? "Pierdut" : "Găsit"}</span>`;
-export const where = (a) => `${escapeHtml(a.city)}, ${escapeHtml(a.area)} · ${formatDate(a.date)}`;
+export const countyName = (a) => COUNTIES[a.county]?.[0] || "";
+export const where = (a) =>
+  `${escapeHtml(a.city)}, ${countyName(a) && countyName(a) !== a.city ? `jud. ${countyName(a)}, ` : ""}${escapeHtml(a.area)} · ${formatDate(a.date)}`;
 export const name = (a) => escapeHtml(a.title) + (a.ini ? ", " + escapeHtml(a.ini) : "");
 export const handoverStatus = (a) =>
   a.cat === "acte" && a.t === "f"
@@ -19,6 +21,6 @@ export const options = (o, v) =>
       ([k, n]) => `<option value="${escapeHtml(k)}"${k === v ? " selected" : ""}>${escapeHtml(n)}</option>`,
     )
     .join("");
-export const cities = Object.keys(CITIES)
-  .sort((a, b) => a.localeCompare(b, "ro"))
-  .map((c) => [c, c]);
+export const counties = Object.entries(COUNTIES)
+  .map(([k, [n]]) => [k, n])
+  .sort((a, b) => a[1].localeCompare(b[1], "ro"));

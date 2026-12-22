@@ -1,6 +1,7 @@
 import { daysBetween, fold } from "./utils.js";
 
-// Potrivire: aceeași categorie și același oraș sunt obligatorii, apoi contează cuvintele comune și data.
+// Potrivire: aceeași categorie și același județ sunt obligatorii. Altă localitate din județ scade scorul,
+// apoi contează cuvintele comune și data.
 const STOP_WORDS = new Set(
   "pentru care este sunt fara langa gasit gasita gasite pierdut pierduta pierdute foarte unde avea unei unui doua trei mare mici mari raspunde seara cred".split(
     " ",
@@ -18,12 +19,13 @@ export const keywords = (a) => {
   return m;
 };
 export function match(l, f) {
-  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0 || l.city !== f.city)
+  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0 || l.county !== f.county)
     return null;
   const n = daysBetween(l.date, f.date),
     near = n <= 7 ? 15 : n <= 30 ? 8 : 0,
-    why = ["aceeași categorie", l.city];
-  let s = 40 + near;
+    same = l.city === f.city,
+    why = ["aceeași categorie", same ? l.city : `același județ, altă localitate (${l.city} / ${f.city})`];
+  let s = 40 + near - (same ? 0 : 15);
   if (l.cat === "acte") {
     if (l.title !== f.title || fold(l.ini) !== fold(f.ini)) return null;
     s += 40;

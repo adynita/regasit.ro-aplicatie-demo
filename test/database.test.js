@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -60,6 +60,14 @@ test("baza de date", async (t) => {
     await assert.rejects(pub(U[0], { ...doc, photo: "data:image/jpeg;base64,AAAA" }), /regulile/);
     await assert.rejects(pub(U[0], { ...doc, ini: "Ana Maria" }), /regulile/);
     await assert.rejects(pub(U[0], { ...doc, place: "" }), /regulile/);
+  });
+  await t.test("sat dintr-un județ", async () => {
+    const v = await pub(U[4], { ...found, county: "SV", city: "Valea Sânpetrului (com. Grebenișu de Câmpie)" });
+    const l = await list(null);
+    assert.equal(l.find((a) => a.id === v).county, "SV");
+    assert.equal(l.find((a) => a.id === id).county, "SB"); // trimis fără județ, de o versiune veche
+    await assert.rejects(pub(U[4], { ...found, county: "XX" }), /regulile/);
+    await as(db, U[4], "select set_ad($1, 'delete')", [v]);
   });
   await t.test("fără mesaje la acte", async () => {
     const d = await pub(U[0], doc);

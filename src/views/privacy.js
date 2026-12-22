@@ -13,8 +13,8 @@ export const policyHtml = (operator, contact) => {
     s(
       "Ce date folosim",
       ul(
-        "<b>Anunțul:</b> categoria, titlul, descrierea, orașul, zona, data și fotografia, dacă adaugi una.",
-        "<b>La acte:</b> doar tipul actului, inițialele titularului, orașul, zona, data, detaliile despre loc și unde se predă. Fotografiile sunt oprite.",
+        "<b>Anunțul:</b> categoria, titlul, descrierea, județul, localitatea, zona, data și fotografia, dacă adaugi una.",
+        "<b>La acte:</b> doar tipul actului, inițialele titularului, județul, localitatea, zona, data, detaliile despre loc și unde se predă. Fotografiile sunt oprite.",
         "<b>Verificarea:</b> întrebarea și răspunsul corect scrise de găsitor.",
         "<b>Mesajele</b> și raportările trimise în aplicație.",
         "<b>Contul anonim:</b> un identificator creat automat când publici, scrii sau raportezi. Nu îți cerem nume, telefon sau e-mail.",
