@@ -42,6 +42,17 @@ export const setAd = (id, action) => write("set_ad", { ad_id: id, action });
 export const reportAd = (id) => write("report_ad", { ad_id: id });
 export const startRemoteChat = (id) => write("start_chat", { ad_id: id });
 export const sendRemote = (id, body) => write("send_message", { chat_id: id, body });
+export const pushKey = () => rpc("push_key");
+export const savePush = (sub) => write("save_push", { sub });
+export const removePush = async (url) => (await signedIn()) && rpc("remove_push", { url });
+export const isAdmin = async () => LIVE && (await signedIn()) && rpc("is_admin");
+export const adminAds = () => rpc("admin_ads");
+export const adminSet = (id, action) => rpc("admin_set", { ad_id: id, action });
+// Începutul identificatorului anonim. Nu dă acces singur; administratorul e adăugat manual în tabelul admins.
+export const adminCode = async () => {
+  await ensureUser();
+  return (await db.auth.getSession()).data.session.user.id.slice(0, 8);
+};
 export const deleteMyData = async () => {
   if (!(await signedIn())) return;
   await rpc("delete_my_data");

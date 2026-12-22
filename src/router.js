@@ -1,5 +1,6 @@
 import { app, myMatches, unreadChats } from "./state.js";
 import { $ } from "./utils.js";
+import { renderAdmin } from "./views/admin.js";
 import { renderAds } from "./views/ads.js";
 import { renderChat } from "./views/chat.js";
 import { renderForm } from "./views/form.js";
@@ -20,6 +21,7 @@ export function render() {
   if (v === "potriviri") renderMatches();
   else if (v === "mesaje") renderChat();
   else if (v === "reguli") renderRules();
+  else if (v === "admin") renderAdmin();
   else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();
   else if (v === "pierdut" || v === "gasit") {
     app.type = v === "gasit" ? "f" : "l";
@@ -31,6 +33,7 @@ export function render() {
     ["potriviri", "Potriviri", n],
     ["mesaje", "Mesaje", unreadChats()],
     ["reguli", "Reguli"],
+    ...(app.admin ? [["admin", "Admin"]] : []),
   ]
     .map(
       ([h, t, n]) =>

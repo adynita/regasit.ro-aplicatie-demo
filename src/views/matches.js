@@ -1,5 +1,6 @@
 import { picture } from "../art.js";
 import { LIVE } from "../backend.js";
+import { pushBox } from "../push.js";
 import { app, isMine, matches, myMatches, save } from "../state.js";
 import { $, escapeHtml } from "../utils.js";
 import { name, tag, where } from "./shared.js";
@@ -17,7 +18,7 @@ export function renderMatches() {
   app.data.seen = [...new Set([...app.data.seen, ...my.map((m) => m.id)])];
   save();
   $("#app").innerHTML =
-    `<h2>Potriviri pentru tine</h2><p class="mut" style="margin-top:8px">O potrivire cere aceeași categorie, același județ sau unul apropiat și cuvinte comune. Cu cât locurile sunt mai apropiate, cu atât scorul e mai mare. Anunțurile „Pe drum” se compară și cu localitățile de pe traseu. Procentul e o estimare, nu o dovadă.</p>` +
+    `<h2>Potriviri pentru tine</h2><p class="mut" style="margin-top:8px">O potrivire cere aceeași categorie, același județ sau unul apropiat și cuvinte comune. Cu cât locurile sunt mai apropiate, cu atât scorul e mai mare. Anunțurile „Pe drum” se compară și cu localitățile de pe traseu. Procentul e o estimare, nu o dovadă.</p>${pushBox()}` +
     (my.length
       ? my.map(pair).join("")
       : '<div class="empty" style="margin-top:18px"><h3>Nicio potrivire încă</h3><p>Apar aici când cineva publică un anunț asemănător cu al tău.</p></div>') +

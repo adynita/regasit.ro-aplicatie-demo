@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -136,6 +136,50 @@ test("baza de date", async (t) => {
     await db.query("update auth.users set is_anonymous = false where id = $1", [U[4]]);
     await as(db, U[4], "select delete_my_data()");
     assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 4);
+  });
+  await t.test("cuvinte obscene, la fel în browser și pe server", async () => {
+    const { isRude } = await import("../src/moderation.js");
+    const rude = ["ești un idiot", "MUIE", "p.u.l.a mea", "p1zda", "puuula", "fututi", "curvă", "c@cat", "du-te în cur", "morții mă-tii", "labagiule"];
+    const fine = ["Portofel în curte", "curea neagră", "curs de limbă, în curs", "Câine din rasa Puli", "Shih Tzu alb", "cioară", "funcționează prost", "C. U. R.", "pulover", "IR 1661", "curățat, curbat, curvatură", "coai", "Cretești", "futonul din sufragerie"];
+    for (const [l, want] of [[rude, true], [fine, false]])
+      for (const s of l) {
+        assert.equal(isRude(s), want, "js: " + s);
+        assert.equal((await db.query("select private.is_rude($1) r", [s])).rows[0].r, want, "sql: " + s);
+      }
+    const names = readdirSync(new URL("../public/localitati/", import.meta.url)).flatMap((f) => JSON.parse(readFileSync(new URL("../public/localitati/" + f, import.meta.url), "utf8")));
+    assert.deepEqual(names.filter(isRude), []);
+    assert.deepEqual((await db.query("select x from jsonb_array_elements_text($1) x where private.is_rude(x)", [JSON.stringify(names)])).rows, []);
+    await assert.rejects(pub(U[4], { ...found, desc: "Întoarce-l, idiotule!" }), /obscene/);
+  });
+  await t.test("administrare și notificări", async () => {
+    const v = await pub(U[4], found);
+    await assert.rejects(as(db, U[1], "select admin_ads()"), /Nu ai acces/);
+    await assert.rejects(as(db, U[1], "select admin_set($1, 'delete')", [v]), /Nu ai acces/);
+    await assert.rejects(as(db, null, "select admin_ads()"), /permission denied/);
+    for (const x of ["admins", "push_subs", "push_config"])
+      await assert.rejects(as(db, U[1], `select * from ${x}`), /permission denied/);
+    await db.query("insert into admins values ($1)", [U[1]]);
+    assert.equal((await as(db, U[1], "select is_admin() r"))[0].r, true);
+    await as(db, U[1], "select admin_set($1, 'hide')", [v]);
+    assert.ok(!(await list(null)).some((a) => a.id === v));
+    const seen = (await as(db, U[1], "select admin_ads() r"))[0].r.find((a) => a.id === v);
+    assert.equal(seen.hidden, true);
+    assert.ok(!("owner" in seen));
+    await as(db, U[1], "select admin_set($1, 'show')", [v]);
+    assert.ok((await list(null)).some((a) => a.id === v));
+    await as(db, U[1], "select admin_set($1, 'delete')", [v]);
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } };
+    await as(db, U[1], "select save_push($1)", [sub]);
+    await assert.rejects(as(db, U[1], "select save_push($1)", [{ ...sub, endpoint: "https://evil.example/x" }]), /notificări/);
+    await as(db, U[2], "select remove_push($1)", [sub.endpoint]);
+    assert.equal((await db.query("select * from push_subs")).rows.length, 1);
+    for (let i = 0; i < 7; i++) await as(db, U[1], "select save_push($1)", [{ ...sub, endpoint: sub.endpoint + i }]);
+    assert.equal((await db.query("select * from push_subs")).rows.length, 5);
+    await db.query("delete from admins");
+    await db.query("delete from push_subs");
+    // chiar dacă notificarea nu poate pleca, publicarea merge
+    await db.query("update push_config set hook_url = 'https://exemplu.ro'");
+    await as(db, U[4], "select set_ad($1, 'delete')", [await pub(U[4], found)]);
   });
   await t.test("curățarea zilnică", async () => {
     const id = (n) => `00000000-0000-4000-9000-00000000000${n}`;

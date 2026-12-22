@@ -732,3 +732,30 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+.push {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 16px 0;
+}
+.push p {
+  flex: 1 1 240px;
+}
+.adm {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1.5px solid var(--line);
+}
+.adm > :first-child {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.adm .act {
+  margin-top: 10px;
+  align-items: center;
+}

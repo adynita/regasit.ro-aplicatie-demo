@@ -1,0 +1,15 @@
+{
+  "name": "regasit.ro",
+  "short_name": "regasit.ro",
+  "description": "Obiecte pierdute și găsite în România",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffb0c4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

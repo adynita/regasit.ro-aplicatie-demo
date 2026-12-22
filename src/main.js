@@ -1,9 +1,11 @@
 import "@fontsource-variable/archivo/wdth.css";
-import { LIVE, deleteMyData, getPhoto, reportAd, setAd } from "./backend.js";
+import { LIVE, adminSet, deleteMyData, getPhoto, isAdmin, reportAd, setAd } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
+import { disablePush, enablePush, initPush } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
 import { app, emptyFilters, findAd, load, prepareRoutes, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
+import { renderAdmin, showAdminCode } from "./views/admin.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
@@ -123,6 +125,39 @@ const ACT = {
   },
   say: (_, e) => sendMessage(e.textContent),
   // Două apăsări, ca să nu ștergi din greșeală.
+  push: async (_, e) => {
+    e.disabled = true;
+    try {
+      await enablePush();
+      toast("Gata. Te anunțăm la potriviri și mesaje noi.");
+    } catch (err) {
+      toast(err.message);
+    }
+    render();
+  },
+  unpush: async () => {
+    await disablePush().catch((err) => toast(err.message));
+    render();
+  },
+  admincode: () => showAdminCode().catch((err) => toast(err.message)),
+  admin: async (id, e) => {
+    const action = e.dataset.do;
+    if (action === "delete" && !e.dataset.sure) {
+      e.dataset.sure = 1;
+      e.textContent = "Sigur? Apasă din nou ca să ștergi";
+      return;
+    }
+    e.disabled = true;
+    try {
+      await adminSet(id, action);
+      toast(action === "hide" ? "Anunț ascuns." : action === "show" ? "Anunț afișat din nou." : "Anunț șters.");
+      await refresh();
+      await renderAdmin();
+    } catch (err) {
+      e.disabled = false;
+      toast(err.message);
+    }
+  },
   wipe: (_, e) => {
     if (!e.dataset.sure) {
       e.dataset.sure = 1;
@@ -130,6 +165,8 @@ const ACT = {
       return;
     }
     remote(async () => {
+      await disablePush(true).catch(() => {});
+      app.admin = false;
       await deleteMyData();
       Object.assign(app.data, { draft: {}, seen: [], read: {} });
       save();
@@ -244,7 +281,7 @@ async function sync(chatsOnly) {
 function redraw() {
   const v = currentView(),
     typing = document.activeElement?.matches("input, select, textarea");
-  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli" || v === "confidentialitate") return;
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli" || v === "admin" || v === "confidentialitate") return;
   if (v === "mesaje") {
     const d = $("#c-in")?.value || "";
     render();
@@ -267,6 +304,19 @@ if (LIVE) {
   ).observe(document.body, { childList: true, subtree: true });
   if ($("#res")) $("#res").textContent = "Se încarcă anunțurile…";
   sync();
+  const again = () => (currentView() === "admin" ? render() : redraw());
+  initPush()
+    .then(again)
+    .catch((e) => console.error(e));
+  navigator.serviceWorker?.addEventListener("message", (e) => {
+    sync().then(() => goTo(e.data.view));
+  });
+  isAdmin()
+    .then((yes) => {
+      app.admin = yes;
+      if (yes) again();
+    })
+    .catch(() => {});
   // Mesajele la 10 secunde, anunțurile la 2 minute: consumă puțin din planul gratuit.
   let tick = 0;
   setInterval(() => document.hidden || sync(++tick % 12 !== 0), 10000);

@@ -36,6 +36,9 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - Două moduri: demo (`public/config.js` lipsă sau gol; modelul e `config.example.js`, totul în localStorage) și live (Supabase). `LIVE` vine din `src/backend.js`, singurul fișier care vorbește cu serverul.
 - `supabase/schema.sql` plus fișierele numerotate (`002_…`) sunt sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
 - `private.cleanup()` rulează zilnic prin pg_cron (03:17 UTC): anunțuri peste un an și conturi anonime nefolosite peste 30 de zile.
+- Notificări: triggerele din `007` cheamă prin pg_net funcția de server `supabase/functions/notify`, care refolosește `matching.js`. Pe Supabase e publicat doar un fișier care o importă din GitHub, la un commit fix: după schimbări în potrivire sau în funcție, publică din nou funcția cu noul commit. Cheile VAPID se creează singure în `push_config` și nu se pun în cod.
+- Ecranul `#admin` e pentru conturile din tabelul `admins` (adăugate manual, după codul afișat acolo).
+- Lista de cuvinte obscene e în `moderation.js` și în `private.is_rude`. Schimbă-le împreună.
 - Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.
 - `src/state.js` ține starea în `app`.
 - Ecranele din `src/views/` scriu HTML ca text. Orice valoare venită de la utilizator trece prin `escapeHtml`.
@@ -50,5 +53,5 @@ Localitățile (`public/localitati/*.json`) sunt generate din SIRUTA (INS, CC BY
 
 ## Ce lipsește
 
-- Conturi recuperabile, notificări în afara site-ului, CAPTCHA și un ecran de moderare (acum se face din Supabase).
+- Conturi recuperabile, e-mailuri și CAPTCHA.
 - Politica de confidențialitate (`src/views/privacy.js`) e o ciornă neverificată de un jurist. Apare pe site doar când `operator` și `contact` sunt completate în `config.js`. Actualizeaz-o când se schimbă datele păstrate.

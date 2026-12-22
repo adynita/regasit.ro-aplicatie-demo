@@ -1,0 +1,55 @@
+import { points } from "../../../src/localities.js";
+import { match } from "../../../src/matching.js";
+
+// Cine primește notificarea și ce scrie în ea. Fără acces la rețea, ca să poată fi testat.
+const placeOf = (a) =>
+  points(a)
+    .map((p) => p.city)
+    .join(" → ");
+const kindOf = (a) => (a.t === "l" ? "pierdut" : "găsit");
+
+// ad: anunțul nou; others: anunțurile active cu care se poate potrivi; admins: id-urile administratorilor
+export function forNewAd(ad, others, admins) {
+  const out = new Map();
+  for (const o of others) {
+    if (o.t === ad.t || o.owner === ad.owner || o.hidden || o.closed) continue;
+    const m = ad.t === "l" ? match(ad, o) : match(o, ad);
+    if (m && !out.has(o.owner))
+      out.set(o.owner, {
+        user: o.owner,
+        title: "O potrivire nouă",
+        body: `Cineva a publicat un anunț asemănător cu al tău: „${o.title}”.`,
+        view: "potriviri",
+        tag: "potrivire",
+      });
+  }
+  return [
+    ...out.values(),
+    ...admins
+      .filter((u) => u !== ad.owner)
+      .map((user) => ({
+        user,
+        title: `Anunț nou (${kindOf(ad)})`,
+        body: `${ad.title}, ${placeOf(ad)}`,
+        view: "admin",
+        tag: "anunt-" + ad.id,
+      })),
+  ];
+}
+export const forMessage = (msg, chat, ad) => [
+  {
+    user: msg.sender === chat.starter ? ad.owner : chat.starter,
+    title: "Mesaj nou",
+    body: `Ai un mesaj despre „${ad.title}”.`,
+    view: "mesaje",
+    tag: "mesaj-" + chat.id,
+  },
+];
+export const forReport = (ad, admins) =>
+  admins.map((user) => ({
+    user,
+    title: ad.hidden ? "Anunț ascuns după raportări" : "Anunț raportat",
+    body: `${ad.title}, ${placeOf(ad)}`,
+    view: "admin",
+    tag: "raport-" + ad.id,
+  }));

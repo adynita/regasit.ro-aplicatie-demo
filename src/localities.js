@@ -42,8 +42,8 @@ export const points = (a) =>
 // Coordonatele tuturor localităților. Se încarcă doar când cineva caută „în jur”.
 let coords;
 export let coordsNow = null; // valorile deja încărcate, pentru potrivirea pe traseu
-export const loadCoords = () =>
-  (coords ||= fetch("./coordonate.json")
+export const loadCoords = (url = "./coordonate.json") =>
+  (coords ||= fetch(url)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .then((x) => (coordsNow = x))
     .catch((e) => {

@@ -168,3 +168,15 @@ test("mesajele ascund datele personale", () => {
   const text = maskPersonalData("0740 555 123, ana@example.com, 1900101223344");
   assert.equal(text, "[telefon ascuns], [e-mail ascuns], [CNP ascuns]");
 });
+
+test("cine primește notificările", async () => {
+  const { forMessage, forNewAd, forReport } = await import("../supabase/functions/notify/recipients.js");
+  const l = { ...lost, owner: "u1" },
+    f = { ...found, owner: "u2" };
+  const r = forNewAd(f, [l, { ...l, id: "9" }, { ...l, owner: "u3", county: "CT", city: "Constanța" }, { ...l, owner: "u2" }, { ...l, owner: "u4", hidden: true }], ["adm", "u2"]);
+  assert.deepEqual(r.map((x) => [x.user, x.view]), [["u1", "potriviri"], ["adm", "admin"]]);
+  assert.equal(r[1].body, "Portofel maro, Iași");
+  assert.equal(forMessage({ sender: "u1" }, { id: "c", starter: "u1" }, f)[0].user, "u2");
+  assert.equal(forMessage({ sender: "u2" }, { id: "c", starter: "u1" }, f)[0].user, "u1");
+  assert.equal(forReport(f, ["adm"])[0].view, "admin");
+});
