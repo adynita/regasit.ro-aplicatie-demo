@@ -8,7 +8,7 @@ export const tag = (a) =>
 export const countyName = (a) => COUNTIES[a.county]?.[0] || "";
 export const where = (a) =>
   a.via
-    ? `${VIA[a.via] || ""}${a.area ? " " + escapeHtml(a.area) : ""}, ${escapeHtml(a.city)} → ${escapeHtml(a.city2)} · ${formatDate(a.date)}`
+    ? `${VIA[a.via] || ""}${a.area ? " " + escapeHtml(a.area) : ""}, ${escapeHtml(a.city)} → ${escapeHtml(a.city2)}${a.stops?.length ? ` (prin ${a.stops.map((x) => escapeHtml(x.city)).join(", ")})` : ""} · ${formatDate(a.date)}`
     : `${escapeHtml(a.city)}, ${countyName(a) && a.county !== "B" && countyName(a) !== a.city ? `jud. ${countyName(a)}, ` : ""}${escapeHtml(a.area)} · ${formatDate(a.date)}`;
 export const name = (a) => escapeHtml(a.title) + (a.ini ? ", " + escapeHtml(a.ini) : "");
 export const handoverStatus = (a) =>

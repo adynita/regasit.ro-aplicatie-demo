@@ -1,5 +1,5 @@
 import { COUNTIES, NEIGHBOURS } from "./constants.js";
-import { coordsNow, ends, kmFromRoute } from "./localities.js";
+import { coordsNow, kmFromRoute, placeKey, points } from "./localities.js";
 import { daysBetween, fold } from "./utils.js";
 
 // Potrivire: aceeași categorie și același județ sau unul vecin sunt obligatorii. Altă localitate scade scorul,
@@ -37,25 +37,37 @@ function compare(l, f) {
     : { less: 5, why: `București, sectoare diferite (${l.city.slice(-1)} / ${f.city.slice(-1)})` };
 }
 const ROUTE_KM = 25;
-const route = (a) => ends(a).map((x) => x.city).join(" → ");
+const route = (a) => `${a.city} → ${a.city2}`;
 // Același număr de cursă (minimum 3 cifre) sau aceeași firmă.
 function sameLine(l, f) {
   if (!l.via || !f.via || !l.area || !f.area) return false;
   const nr = (a) => a.area.match(/\d{3,}/g) || [];
   return fold(l.area).trim() === fold(f.area).trim() || nr(l).some((x) => nr(f).includes(x));
 }
-// Ca „compare”, dar pentru anunțuri „Pe drum”: contează capetele și localitățile de pe traseu.
+// Ca „compare”, dar pentru anunțuri „Pe drum”: contează capetele, stațiile și localitățile de pe traseu.
 function compareRoutes(l, f) {
-  const L = ends(l),
-    F = ends(f),
-    all = [];
-  for (const a of L)
-    for (const b of F) {
+  const L = points(l),
+    F = points(f),
+    all = [],
+    isEnd = (list, i) => i === 0 || i === list.length - 1,
+    ends = (list) =>
+      [list[0], list.at(-1)]
+        .map((x) => placeKey(x.county, x.city))
+        .sort()
+        .join();
+  if (l.via && f.via && ends(L) === ends(F)) all.push({ less: 0, why: `același traseu (${route(l)})` });
+  L.forEach((a, i) =>
+    F.forEach((b, k) => {
       const c = compare(a, b);
-      if (c) all.push(c.less ? c : { less: l.via && f.via ? 5 : 0, why: `la un capăt al drumului (${c.why})` });
-    }
-  if (l.via && f.via && all.filter((c) => c.less === 5 && c.why.startsWith("la un capăt")).length === 2)
-    all.push({ less: 0, why: `același traseu (${route(l)})` });
+      if (!c) return;
+      const end = (!l.via || isEnd(L, i)) && (!f.via || isEnd(F, k));
+      all.push(
+        c.less
+          ? c
+          : { less: l.via && f.via ? 5 : 0, why: `${end ? "la un capăt al drumului" : "la o stație de pe drum"} (${c.why})` },
+      );
+    }),
+  );
   for (const [r, R, P] of [
     [l, L, F],
     [f, F, L],

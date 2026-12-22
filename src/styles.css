@@ -299,6 +299,14 @@ label > textarea {
   align-items: end;
   margin: 16px 0 12px;
 }
+.stop {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.stop .g2 {
+  width: 100%;
+}
 .town {
   width: 100%;
   max-width: 360px;

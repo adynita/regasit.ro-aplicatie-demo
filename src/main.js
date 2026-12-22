@@ -59,6 +59,18 @@ const ACT = {
     save();
     renderForm();
   },
+  addstop: () => {
+    const D = app.data.draft[app.type];
+    (D.stops ??= []).push({});
+    save();
+    renderForm();
+    $("#p-county-s" + (D.stops.length - 1)).focus();
+  },
+  delstop: (n) => {
+    app.data.draft[app.type].stops.splice(n, 1);
+    save();
+    renderForm();
+  },
   fplace: (p) => {
     app.data.draft[app.type].place = p;
     save();
@@ -161,14 +173,15 @@ document.addEventListener("input", (e) => {
     updateNearby();
     renderResults();
   } else if (d.d) {
-    app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    const o = d.s === undefined ? app.data.draft[app.type] : app.data.draft[app.type].stops[d.s];
+    o[d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save();
     if (d.d === "county" || d.d === "county2") {
       const city = d.d.replace("county", "city");
-      delete app.data.draft[app.type][city];
+      delete o[city];
       save();
       renderForm();
-      $("#p-" + city)?.focus();
+      $("#p-" + city + (d.s === undefined ? "" : "-s" + d.s))?.focus();
     } else renderFormAside();
   }
 });

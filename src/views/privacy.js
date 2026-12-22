@@ -13,7 +13,7 @@ export const policyHtml = (operator, contact) => {
     s(
       "Ce date folosim",
       ul(
-        "<b>Anunțul:</b> categoria, titlul, descrierea, județul, localitatea, zona, data și fotografia, dacă adaugi una. Pentru anunțurile „Pe drum”, în loc de zonă: mijlocul de transport, plecarea, destinația și, dacă le scrii, numărul cursei sau firma.",
+        "<b>Anunțul:</b> categoria, titlul, descrierea, județul, localitatea, zona, data și fotografia, dacă adaugi una. Pentru anunțurile „Pe drum”, în loc de zonă: mijlocul de transport, plecarea, stațiile intermediare, destinația și, dacă le scrii, numărul cursei sau firma.",
         "<b>La acte:</b> doar tipul actului, inițialele titularului, județul, localitatea, zona, data, detaliile despre loc și unde se predă. Fotografiile sunt oprite.",
         "<b>Verificarea:</b> întrebarea și răspunsul corect scrise de găsitor.",
         "<b>Mesajele</b> și raportările trimise în aplicație.",

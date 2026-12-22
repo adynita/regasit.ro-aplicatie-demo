@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -79,6 +79,13 @@ test("baza de date", async (t) => {
       await assert.rejects(pub(U[4], { ...ride, ...bad }), /regulile/, JSON.stringify(bad));
     await assert.rejects(pub(U[4], { ...found, area: "" }), /regulile/);
     await assert.rejects(pub(U[4], { ...ride, area: "0722 123 456" }));
+    const stop = { county: "SV", city: "Suceava" };
+    const w = await pub(U[4], { ...ride, stops: [{ ...stop, extra: "x" }, { county: "BN", city: "Năsăud" }] });
+    assert.deepEqual((await list(null)).find((x) => x.id === w).stops, [stop, { county: "BN", city: "Năsăud" }]);
+    for (const bad of [{ stops: Array(6).fill(stop) }, { stops: [{ county: "XX", city: "Suceava" }] }, { stops: [{ county: "SV" }] }, { stops: "text" }, { via: "", county2: "", city2: "", area: "gara", stops: [stop] }])
+      await assert.rejects(pub(U[4], { ...ride, ...bad }), /regulile/, JSON.stringify(bad));
+    await assert.rejects(pub(U[4], { ...ride, stops: [{ county: "SV", city: "0722 123 456" }] }));
+    await as(db, U[4], "select set_ad($1, 'delete')", [w]);
     await as(db, U[4], "select set_ad($1, 'delete')", [v]);
   });
   await t.test("sector din București", async () => {

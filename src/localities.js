@@ -33,13 +33,10 @@ export function findLocality(list, text) {
   };
 }
 
-// Un anunț „Pe drum” are două capete, celelalte un singur loc.
-export const ends = (a) =>
+// Locurile unui anunț: unul singur sau, la „Pe drum”, plecarea, stațiile intermediare și destinația.
+export const points = (a) =>
   a.via
-    ? [
-        { county: a.county, city: a.city },
-        { county: a.county2, city: a.city2 },
-      ]
+    ? [{ county: a.county, city: a.city }, ...(a.stops || []), { county: a.county2, city: a.city2 }]
     : [{ county: a.county, city: a.city }];
 
 // Coordonatele tuturor localităților. Se încarcă doar când cineva caută „în jur”.
@@ -67,16 +64,20 @@ export function placesWithin(all, county, city, km) {
   return found;
 }
 const pointOf = (all, p) => all?.[p.county]?.[p.county === "B" ? "București" : p.city];
-// Distanța în km de la un loc la linia dreaptă dintre capete. null dacă lipsesc coordonatele.
-export function kmFromRoute(all, place, [from, to]) {
-  const [p, a, b] = [place, from, to].map((x) => pointOf(all, x));
-  if (!p || !a || !b) return null;
+// Distanța în km de la un loc la traseu, luat ca linie dreaptă între stații. null dacă lipsesc coordonatele.
+export function kmFromRoute(all, place, stations) {
+  const p = pointOf(all, place),
+    line = stations.map((x) => pointOf(all, x)).filter(Boolean);
+  if (!p || line.length < 2) return null;
   const kx = 111.32 * Math.cos((p[0] * Math.PI) / 180),
-    xy = ([lat, lng]) => [(lng - p[1]) * kx, (lat - p[0]) * 111.2],
-    [ax, ay] = xy(a),
-    [bx, by] = xy(b),
-    [dx, dy] = [bx - ax, by - ay],
-    k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(ax + k * dx, ay + k * dy);
+    xy = line.map(([lat, lng]) => [(lng - p[1]) * kx, (lat - p[0]) * 111.2]);
+  return Math.min(
+    ...xy.slice(1).map(([bx, by], i) => {
+      const [ax, ay] = xy[i],
+        [dx, dy] = [bx - ax, by - ay],
+        k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(ax + k * dx, ay + k * dy);
+    }),
+  );
 }
 export const loadNearby = async (county, city, km) => placesWithin(await loadCoords(), county, city, km);

@@ -10,18 +10,31 @@ import { $, countLabel, daysAgo, escapeHtml, fold, toast } from "../utils.js";
 import { HAS_POLICY } from "./privacy.js";
 import { card, counties, options } from "./shared.js";
 
-// Județ și localitate. k este "" pentru locul simplu sau plecare și "2" pentru destinație.
-function localityFields(D, k, countyLabel, cityLabel) {
-  const c = D["county" + k],
-    city = D["city" + k] || "";
-  return `<div class="g2"><label>${countyLabel}<select id="p-county${k}" data-d="county${k}">${options([["", "Alege județul"], ...counties], c)}</select></label>${
+const MAX_STOPS = 5;
+// Județ și localitate. k este "" pentru locul simplu sau plecare și "2" pentru destinație; n e numărul stației.
+function localityFields(o, k, countyLabel, cityLabel, route, n) {
+  const c = o["county" + k],
+    city = o["city" + k] || "",
+    id = n === undefined ? k : "-s" + n,
+    data = (x) => `id="p-${x}${id}" data-d="${x}${k}"${n === undefined ? "" : ` data-s="${n}"`}`;
+  return `<div class="g2"><label>${countyLabel}<select ${data("county")}>${options([["", "Alege județul"], ...counties], c)}</select></label>${
     c === "B"
-      ? D.via
+      ? route
         ? ""
-        : `<label>Sector<select id="p-city" data-d="city">${options([["", "Alege sectorul"], ...SECTORS.map((x) => [x, x.replace("București, s", "S")]), ["București", "Nu știu sectorul"]], city)}</select></label>`
-      : `<label>${cityLabel}<input id="p-city${k}" data-d="city${k}" list="loc${k}" autocomplete="off" maxlength="80" placeholder="${c ? "Scrie primele litere" : "Alege întâi județul"}" value="${escapeHtml(city)}"${c ? "" : " disabled"}><datalist id="loc${k}"></datalist></label>`
+        : `<label>Sector<select ${data("city")}>${options([["", "Alege sectorul"], ...SECTORS.map((x) => [x, x.replace("București, s", "S")]), ["București", "Nu știu sectorul"]], city)}</select></label>`
+      : `<label>${cityLabel}<input ${data("city")} list="loc${id}" autocomplete="off" maxlength="80" placeholder="${c ? "Scrie primele litere" : "Alege întâi județul"}" value="${escapeHtml(city)}"${c ? "" : " disabled"}><datalist id="loc${id}"></datalist></label>`
   }</div>`;
 }
+const stopFields = (stops) =>
+  stops
+    .map(
+      (x, n) =>
+        `<div class="stop">${localityFields(x, "", `Stația ${n + 1}: județ`, "Oraș sau sat", true, n)}<button type="button" class="lnk" data-a="delstop" data-id="${n}">Scoate stația ${n + 1}</button></div>`,
+    )
+    .join("") +
+  (stops.length < MAX_STOPS
+    ? `<div><button type="button" class="b" data-a="addstop">Adaugă o stație intermediară</button><p class="mut" style="margin-top:6px">Opțional. Pune stațiile în ordinea drumului, mai ales dacă traseul ocolește.</p></div>`
+    : "");
 export function renderForm() {
   const D = (app.data.draft[app.type] ??= { cat: "", date: daysAgo(0) }),
     A = D.cat === "acte",
@@ -29,7 +42,10 @@ export function renderForm() {
     v = (k) => escapeHtml(D[k] || "");
   D.county ||= countyOf(D.city);
   // Pe drum, Bucureștiul e un singur loc, fără sector.
-  if (D.via) for (const k of ["", "2"]) if (D["county" + k] === "B") D["city" + k] = "București";
+  if (D.via) {
+    for (const k of ["", "2"]) if (D["county" + k] === "B") D["city" + k] = "București";
+    for (const x of D.stops || []) if (x.county === "B") x.city = "București";
+  }
   $("#app").innerHTML =
     `<h2>${f ? "Am găsit ceva" : "Am pierdut ceva"}</h2><div class="form"><form id="fm" novalidate>
  <fieldset><legend>Ce este?</legend><div class="chips">${Object.entries(CATEGORIES)
@@ -53,7 +69,7 @@ export function renderForm() {
      ? '<p class="mut">Alege o categorie ca să continui. Câmpurile se schimbă în funcție de ea.</p>'
      : `<fieldset><legend>${f ? "Unde l-ai găsit?" : "Unde l-ai pierdut?"}</legend><div class="chips"><button type="button" class="chip" data-a="fmode" data-id="" aria-pressed="${!D.via}">Într-un loc</button><button type="button" class="chip" data-a="fmode" data-id="drum" aria-pressed="${!!D.via}">Pe drum (tren, autobuz…)</button></div></fieldset>${
          D.via
-           ? `<div class="g2"><label>Cu ce ai mers<select id="p-via" data-d="via">${options(Object.entries(VIA), D.via)}</select></label><label>Număr sau firmă (opțional)<input id="p-line" data-d="line" maxlength="50" placeholder="ex. IR 1661" value="${v("line")}"></label></div>${localityFields(D, "", "Județ plecare", "Plecare din")}${localityFields(D, "2", "Județ destinație", "Până la")}`
+           ? `<div class="g2"><label>Cu ce ai mers<select id="p-via" data-d="via">${options(Object.entries(VIA), D.via)}</select></label><label>Număr sau firmă (opțional)<input id="p-line" data-d="line" maxlength="50" placeholder="ex. IR 1661" value="${v("line")}"></label></div>${localityFields(D, "", "Județ plecare", "Plecare din", true)}${stopFields(D.stops || [])}${localityFields(D, "2", "Județ destinație", "Până la", true)}`
            : `${localityFields(D, "", "Județ", "Oraș sau sat")}<label>Zonă sau loc<input id="p-area" data-d="area" maxlength="50" placeholder="ex. Piața Unirii, lângă gară, drumul spre pădure" value="${v("area")}"></label>`
        }
  <label style="max-width:240px">${f ? "Când l-ai găsit" : "Când l-ai pierdut"}<input id="p-date" data-d="date" type="date" max="${daysAgo(0)}" value="${v("date")}"></label>
@@ -64,16 +80,17 @@ export function renderForm() {
  ${HAS_POLICY ? '<p class="mut">Anunțul va fi public. Vezi <a href="#confidentialitate">Politica de confidențialitate</a>.</p>' : ""}<p class="bad" id="err" role="alert"></p><div><button class="b k">Publică anunțul</button></div>`
  }</form><aside class="side" id="side"></aside></div>`;
   renderFormAside();
-  for (const k of ["", "2"]) {
-    const c = D["county" + k];
-    if (c && c !== "B" && $("#loc" + k))
+  const fill = (o, k, id) => {
+    const c = o["county" + k],
+      list = $("#loc" + id);
+    if (c && c !== "B" && list)
       loadLocalities(c)
-        .then((l) => {
-          if (D["county" + k] === c && $("#loc" + k))
-            $("#loc" + k).innerHTML = l.map((x) => `<option value="${escapeHtml(x)}">`).join("");
-        })
+        .then((l) => (list.innerHTML = l.map((x) => `<option value="${escapeHtml(x)}">`).join("")))
         .catch(() => {});
-  }
+  };
+  fill(D, "", "");
+  fill(D, "2", "2");
+  (D.stops || []).forEach((x, n) => fill(x, "", "-s" + n));
   // Potrivirile din dreapta formularului au nevoie de coordonate pentru trasee.
   if (!coordsNow && (D.via || app.data.ads.some((a) => a.via)))
     loadCoords()
@@ -92,6 +109,9 @@ export const draftToAd = (D) => ({
   via: D.via || "",
   county2: D.via ? D.county2 || "" : "",
   city2: D.via ? D.city2 || "" : "",
+  stops: D.via
+    ? (D.stops || []).filter((x) => x.county && x.city).map(({ county, city }) => ({ county, city }))
+    : [],
   date: D.date || daysAgo(0),
   ini: formatInitials(D.ini || ""),
   by: "Tu",
@@ -178,18 +198,26 @@ export async function publishDraft() {
     $("#err").textContent = t;
     $("#err").scrollIntoView({ block: "center" });
   };
-  for (const k of D.via ? ["", "2"] : [""]) {
+  // Rândurile de stații lăsate goale nu contează.
+  if (D.stops) D.stops = D.stops.filter((x) => x.county);
+  const places = D.via
+    ? [[D, "", "Plecare: "], ...(D.stops || []).map((x, n) => [x, "", `Stația ${n + 1}: `]), [D, "2", "Destinație: "]]
+    : [[D, "", ""]];
+  for (const [o, k, label] of places) {
     let place;
     try {
-      place = findLocality(await loadLocalities(D["county" + k]), D["city" + k] || "");
+      place = findLocality(await loadLocalities(o["county" + k]), o["city" + k] || "");
     } catch {
       return fail("Nu am putut încărca lista localităților. Încearcă din nou.");
     }
-    if (place.error) return fail((D.via ? (k ? "Destinație: " : "Plecare: ") : "") + place.error);
-    D["city" + k] = place.name;
+    if (place.error) return fail(label + place.error);
+    o["city" + k] = place.name;
   }
-  if (D.via && D.county === D.county2 && D.city === D.city2)
-    return fail("Plecarea și destinația trebuie să fie diferite.");
+  const keys = places.map(([o, k]) => o["county" + k] + "|" + o["city" + k]);
+  if (new Set(keys).size < keys.length)
+    return fail(
+      D.stops?.length ? "Fiecare localitate de pe drum trebuie să apară o singură dată." : "Plecarea și destinația trebuie să fie diferite.",
+    );
   const [p, col] = DEFAULT_ART[D.cat],
     w = fold(D.title || ""),
     a = {

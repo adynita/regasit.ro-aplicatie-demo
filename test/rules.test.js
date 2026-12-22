@@ -106,6 +106,16 @@ test("anunțurile „Pe drum” se potrivesc după capete și traseu", async () 
   assert.equal(back.s, 85);
   assert.match(back.why.join(), /același traseu.*același număr/);
   assert.equal(match(L, ride({ county: "CT", city: "Constanța", county2: "TL", city2: "Tulcea", area: "" })), null);
+  // stațiile intermediare
+  const via = (city, county) => ({ ...L, county: "B", city: "București", stops: [{ county, city }] });
+  assert.equal(match(via("Brașov", "BV"), place("BV", "Brașov")).s, 75);
+  assert.match(match(via("Brașov", "BV"), place("BV", "Brașov")).why.join(), /la o stație de pe drum \(Brașov\)/);
+  assert.equal(match(far, place("OT", "Slatina")), null);
+  const detour = { ...L, county: "B", city: "București", county2: "TM", city2: "Timișoara", area: "" };
+  assert.equal(match(detour, place("MH", "Drobeta-Turnu Severin")), null); // linia dreaptă nu trece pe acolo
+  assert.match(match({ ...detour, stops: [{ county: "DJ", city: "Craiova" }, { county: "MH", city: "Orșova" }] }, place("OT", "Slatina")).why.join(), /pe traseul București → Timișoara, la Slatina/);
+  // două curse cu o stație comună, dar capete diferite
+  assert.match(match(via("Brașov", "BV"), ride({ county: "MS", city: "Târgu Mureș", county2: "BV", city2: "Brașov", area: "" })).why.join(), /la o stație de pe drum/);
   // anunțul găsit e cel „pe drum”
   assert.ok(match(place("IS", "Iași", { t: "l", date: "2026-12-10" }), ride({})));
 });
