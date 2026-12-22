@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -180,6 +180,21 @@ test("baza de date", async (t) => {
     // chiar dacă notificarea nu poate pleca, publicarea merge
     await db.query("update push_config set hook_url = 'https://exemplu.ro'");
     await as(db, U[4], "select set_ad($1, 'delete')", [await pub(U[4], found)]);
+    // cu un pg_net fals: pleacă o cerere pentru anunț, una pentru mesaj și una pentru raportare
+    await db.exec(`create schema net; create table net.calls (body jsonb, headers jsonb);
+      create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$
+        insert into net.calls values (body, headers) returning 1::bigint $$;`);
+    const ad = await pub(U[4], { ...found, t: "l", q: "", ans: "" });
+    const [{ c }] = await as(db, U[2], "select start_chat($1) c", [ad]);
+    await say(U[2], c, "Bună, cred că l-am găsit");
+    await as(db, U[3], "select report_ad($1)", [ad]);
+    const calls = (await db.query("select * from net.calls")).rows;
+    assert.deepEqual(calls.map((x) => x.body.kind), ["ad", "msg", "report"]);
+    assert.equal(calls[0].body.id, ad);
+    assert.equal(calls[2].body.id, ad);
+    assert.ok(calls[0].headers["x-hook-secret"].length > 60);
+    await as(db, U[4], "select set_ad($1, 'delete')", [ad]);
+    await db.exec("drop schema net cascade");
   });
   await t.test("curățarea zilnică", async () => {
     const id = (n) => `00000000-0000-4000-9000-00000000000${n}`;
