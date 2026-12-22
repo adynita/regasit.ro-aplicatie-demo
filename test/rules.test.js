@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COUNTIES } from "../src/constants.js";
+import { COUNTIES, NEIGHBOURS } from "../src/constants.js";
 import { findLocality } from "../src/localities.js";
 import { match, findMatches } from "../src/matching.js";
 import { checkText, maskPersonalData } from "../src/moderation.js";
@@ -36,6 +36,23 @@ test("altă localitate din județ se potrivește, cu scor mai mic", () => {
   assert.ok(match(lost, near).s < match(lost, found).s);
   assert.ok(match(lostId, { ...foundId, city: "Podu Iloaiei" }));
   assert.equal(match({ ...lost, title: "Rucsac maro", desc: "" }, near), null); // un singur cuvânt comun
+});
+
+test("județele vecine se potrivesc doar cu mai multe dovezi", () => {
+  const a = { ...lost, title: "Portofel maro", desc: "din piele Tommy" };
+  const b = { ...a, id: "2", t: "f", date: "2026-12-11", county: "VS", city: "Vaslui" };
+  assert.equal(match(a, b).s, 70);
+  assert.match(match(a, b).why.join(), /județe vecine \(Iași, Iași \/ Vaslui, Vaslui\)/);
+  assert.equal(match(a, { ...b, title: "Portofel", desc: "maro" }), null); // două cuvinte comune nu ajung
+  assert.equal(match(a, { ...b, county: "CJ" }), null);
+  assert.ok(match(lostId, { ...foundId, county: "VS", city: "Vaslui" }));
+  assert.equal(match(lostId, { ...foundId, county: "VS", city: "Vaslui", ini: "B. C." }), null);
+});
+
+test("lista județelor vecine este completă și simetrică", () => {
+  assert.deepEqual(Object.keys(NEIGHBOURS).sort(), Object.keys(COUNTIES).sort());
+  for (const [k, v] of Object.entries(NEIGHBOURS))
+    for (const n of v) assert.ok(n !== k && NEIGHBOURS[n]?.includes(k), `${k}-${n}`);
 });
 
 test("localitățile sunt recunoscute și cele cu același nume cer alegere", () => {

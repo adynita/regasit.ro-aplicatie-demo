@@ -17,7 +17,7 @@ export function renderMatches() {
   app.data.seen = [...new Set([...app.data.seen, ...my.map((m) => m.id)])];
   save();
   $("#app").innerHTML =
-    `<h2>Potriviri pentru tine</h2><p class="mut" style="margin-top:8px">O potrivire cere aceeași categorie, același județ și cuvinte comune. Aceeași localitate crește scorul. Procentul e o estimare, nu o dovadă.</p>` +
+    `<h2>Potriviri pentru tine</h2><p class="mut" style="margin-top:8px">O potrivire cere aceeași categorie, același județ sau unul vecin și cuvinte comune. Cu cât locurile sunt mai apropiate, cu atât scorul e mai mare. Procentul e o estimare, nu o dovadă.</p>` +
     (my.length
       ? my.map(pair).join("")
       : '<div class="empty" style="margin-top:18px"><h3>Nicio potrivire încă</h3><p>Apar aici când cineva publică un anunț asemănător cu al tău.</p></div>') +

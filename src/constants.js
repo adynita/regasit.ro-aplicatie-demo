@@ -45,6 +45,19 @@ export const COUNTIES = {
   VL: ["Vâlcea", 282, 312],
   VN: ["Vrancea", 469, 254],
 };
+// Județele cu graniță comună. Fiecare pereche apare în ambele sensuri; testele verifică simetria.
+export const NEIGHBOURS = Object.fromEntries(
+  `AB:AR BH CJ MS SB VL HD|AR:BH AB HD TM|AG:BV DB TR OT VL SB|BC:NT VS VN CV HR|BH:SM SJ CJ AB AR|BN:MM SV MS CJ|BT:SV IS
+BV:MS HR CV BZ PH DB AG SB|BR:GL TL CT IL BZ VN|B:IF|BZ:BR IL PH BV CV VN|CS:TM HD GJ MH|CL:CT IL IF GR|CJ:BH SJ MM BN MS AB
+CT:TL BR IL CL|CV:HR BC VN BZ BV|DB:AG BV PH IF GR TR|DJ:MH GJ VL OT|GL:VN VS BR TL|GR:TR DB IF CL|GJ:HD VL DJ MH CS
+HR:SV NT BC CV BV MS|HD:AB AR TM CS GJ VL|IL:CL PH BZ BR CT IF|IS:BT SV NT VS|IF:B PH DB GR CL IL|MM:SM SJ CJ BN SV
+MH:CS GJ DJ|MS:BN SV HR BV SB AB CJ|NT:SV IS VS BC HR|OT:VL AG TR DJ|PH:BV BZ IL IF DB|SM:MM SJ BH|SJ:SM MM CJ BH
+SB:AB MS BV AG VL|SV:MM BN MS HR NT IS BT|TR:OT AG DB GR|TM:AR HD CS|TL:GL BR CT|VS:IS NT BC VN GL|VL:AB SB AG OT DJ GJ HD
+VN:BC VS GL BR BZ CV`
+    .split(/[|\n]/)
+    .map((x) => x.split(":"))
+    .map(([k, v]) => [k, v.split(" ")]),
+);
 // Orașele folosite înainte de adăugarea județelor (date demo și ciorne vechi).
 export const countyOf = (city) =>
   ({

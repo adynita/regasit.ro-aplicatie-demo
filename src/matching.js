@@ -1,7 +1,8 @@
+import { COUNTIES, NEIGHBOURS } from "./constants.js";
 import { daysBetween, fold } from "./utils.js";
 
-// Potrivire: aceeași categorie și același județ sunt obligatorii. Altă localitate din județ scade scorul,
-// apoi contează cuvintele comune și data.
+// Potrivire: aceeași categorie și același județ sau unul vecin sunt obligatorii. Altă localitate scade scorul,
+// iar alt județ îl scade și mai mult. Apoi contează cuvintele comune și data.
 const STOP_WORDS = new Set(
   "pentru care este sunt fara langa gasit gasita gasite pierdut pierduta pierdute foarte unde avea unei unui doua trei mare mici mari raspunde seara cred".split(
     " ",
@@ -19,13 +20,22 @@ export const keywords = (a) => {
   return m;
 };
 export function match(l, f) {
-  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0 || l.county !== f.county)
-    return null;
+  const home = l.county === f.county;
+  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0) return null;
+  if (!home && !NEIGHBOURS[l.county]?.includes(f.county)) return null;
   const n = daysBetween(l.date, f.date),
     near = n <= 7 ? 15 : n <= 30 ? 8 : 0,
-    same = l.city === f.city,
-    why = ["aceeași categorie", same ? l.city : `același județ, altă localitate (${l.city} / ${f.city})`];
-  let s = 40 + near - (same ? 0 : 15);
+    same = home && l.city === f.city,
+    place = (a) => `${a.city}, ${COUNTIES[a.county][0]}`,
+    why = [
+      "aceeași categorie",
+      same
+        ? l.city
+        : home
+          ? `același județ, altă localitate (${l.city} / ${f.city})`
+          : `județe vecine (${place(l)} / ${place(f)})`,
+    ];
+  let s = 40 + near - (same ? 0 : home ? 15 : 25);
   if (l.cat === "acte") {
     if (l.title !== f.title || fold(l.ini) !== fold(f.ini)) return null;
     s += 40;
