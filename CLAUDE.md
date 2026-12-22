@@ -1,0 +1,51 @@
+# regasit.ro
+
+Aplicație lost & found pentru România. Proprietarul proiectului vorbește română: răspunde în română, simplu. Textele din interfață sunt în română, cu diacritice.
+
+## Concept
+
+- A pornit de la buletine pierdute și a devenit o aplicație pentru toate categoriile: Acte, Animale de companie, Electronice, Chei, Portofele și genți, Alte obiecte.
+- Două fluxuri: „Am pierdut” și „Am găsit”. Aplicația le compară și anunță potrivirile.
+- Contactul se face prin mesaje în aplicație, fără telefon vizibil.
+- Numele aplicației este „regasit.ro”, ales de proprietar (înainte: „Pierdut și găsit”).
+
+## Reguli pentru Acte
+
+Nu le relaxa fără acordul explicit al proprietarului:
+
+- Fără fotografie. Fără nume complet, CNP, serie, număr sau adresă. Doar tipul actului, inițialele, orașul, zona și data.
+- Fără mesaje între găsitor și titular. Titularul află doar unde se predă actul.
+- Găsitorul alege unde predă actul (poliție sau evidența persoanelor) și confirmă că nu îl dă direct cuiva.
+
+Pentru celelalte categorii, găsitorul pune o întrebare de verificare, iar telefonul, e-mailul și CNP-ul sunt blocate în anunțuri și ascunse în mesaje.
+
+Alegerile concrete (interdicția fotografiilor și a mesajelor la Acte, întrebarea de verificare) au fost propuse de Claude în prototip. Proprietarul nu le-a confirmat încă.
+
+## Baza legală
+
+Verificată prin surse web în decembrie 2026, nu de un jurist:
+
+- Carte de identitate găsită: se predă în 24 de ore la poliție sau la evidența persoanelor (OUG 97/2005, art. 24). Aplicația cere același lucru pentru pașaport și permis, ca regulă proprie.
+- Alt bun găsit: se returnează în 10 zile sau, dacă proprietarul nu e cunoscut, se predă poliției din localitate (Codul civil, art. 942).
+- Buletin pierdut: act nou în cel mult 15 zile. Furt: anunț la poliție în 24 de ore.
+- GDPR: înainte de date reale sunt necesare temei legal, politică de confidențialitate și, probabil, o evaluare de impact (DPIA).
+
+## Cod
+
+- JavaScript simplu, module ES, Vite. Fără framework. `npm run dev`, `npm test`, `npm run build`.
+- Două moduri: demo (`public/config.js` lipsă sau gol; modelul e `config.example.js`, totul în localStorage) și live (Supabase). `LIVE` vine din `src/backend.js`, singurul fișier care vorbește cu serverul.
+- `supabase/schema.sql` este sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
+- Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.
+- `src/state.js` ține starea în `app`.
+- Ecranele din `src/views/` scriu HTML ca text. Orice valoare venită de la utilizator trece prin `escapeHtml`.
+- Butoanele au `data-a="acțiune"`, iar acțiunile sunt în `ACT` din `src/main.js`. Câmpurile formularului au `data-d`, filtrele `data-f`.
+- `matching.js` și `moderation.js` nu depind de pagină și au teste în `test/`. Rulează `npm test` după orice schimbare în ele.
+
+Câmpurile unui anunț: `t` = `l` pierdut sau `f` găsit; `cat` categorie; `title`, `desc`, `city`, `area`; `date` AAAA-LL-ZZ; `by` autor („Tu” = utilizatorul demo); `q`/`ans` întrebarea și răspunsul de verificare; `ini` inițiale; `place` unde se predă actul; `done` predat; `closed` rezolvat; `pic`/`col` desenul și culoarea; `photo` fotografie (data URL).
+
+Potrivirea cere aceeași categorie, același oraș și data găsirii egală cu sau după data pierderii. La Acte se compară tipul și inițialele, la restul cuvintele comune. Pragul este 60 din 95.
+
+## Ce lipsește
+
+- Conturi recuperabile, notificări în afara site-ului, CAPTCHA și un ecran de moderare (acum se face din Supabase).
+- Politica de confidențialitate completă, verificată de un jurist. Ecranul „Reguli” are doar un rezumat.

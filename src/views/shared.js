@@ -1,0 +1,24 @@
+import { picture } from "../art.js";
+import { CITIES } from "../constants.js";
+import { isMine } from "../state.js";
+import { escapeHtml, formatDate } from "../utils.js";
+
+export const tag = (a) =>
+  `<span class="tag ${a.t}">${a.closed ? "Recuperat" : a.t === "l" ? "Pierdut" : "Găsit"}</span>`;
+export const where = (a) => `${escapeHtml(a.city)}, ${escapeHtml(a.area)} · ${formatDate(a.date)}`;
+export const name = (a) => escapeHtml(a.title) + (a.ini ? ", " + escapeHtml(a.ini) : "");
+export const handoverStatus = (a) =>
+  a.cat === "acte" && a.t === "f"
+    ? (a.done ? "Predat: " : "Urmează să fie predat: ") + escapeHtml(a.place)
+    : "";
+export const card = (a) =>
+  `<button class="card" data-a="open" data-id="${a.id}">${picture(a)}<span class="in">${tag(a)}<h3>${name(a)}</h3><span class="mut">${where(a)}</span>${isMine(a) ? '<span class="mut"><b>Anunțul tău</b></span>' : ""}${handoverStatus(a) ? `<span class="mut">${handoverStatus(a)}</span>` : ""}</span><span class="tabs" aria-hidden="true"></span></button>`;
+export const options = (o, v) =>
+  o
+    .map(
+      ([k, n]) => `<option value="${escapeHtml(k)}"${k === v ? " selected" : ""}>${escapeHtml(n)}</option>`,
+    )
+    .join("");
+export const cities = Object.keys(CITIES)
+  .sort((a, b) => a.localeCompare(b, "ro"))
+  .map((c) => [c, c]);

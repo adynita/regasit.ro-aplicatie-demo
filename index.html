@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <title>regasit.ro</title>
+    <meta
+      name="claude:search"
+      content="Prototip în limba română pentru o aplicație de obiecte pierdute și găsite (lost & found). Publici anunțuri, filtrezi după categorie, oraș și dată, vezi potriviri automate și scrii mesaje fără să-ți arăți telefonul. Actele de identitate au reguli mai stricte. Arată ca niște afișe colorate, cu o hartă a României."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="top">
+      <div class="w bar">
+        <a class="logo" href="#anunturi">regasit.ro</a>
+        <nav id="nav" aria-label="Principal"></nav>
+      </div>
+      <div class="w" id="hero"></div>
+    </div>
+    <main class="w" id="app"></main>
+    <footer>
+      <div class="w" id="foot">
+        Prototip cu anunțuri, persoane și răspunsuri inventate. Tot ce adaugi rămâne doar în browserul tău.
+        <button class="lnk" data-a="reset">Resetează datele demo</button>
+      </div>
+    </footer>
+    <dialog id="dlg" aria-label="Detalii anunț"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="/config.js"></script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

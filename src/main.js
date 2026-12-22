@@ -1,0 +1,231 @@
+import { LIVE, deleteMyData, getPhoto, reportAd, setAd } from "./backend.js";
+import { createDemoData } from "./demo-data.js";
+import { currentView, goTo, render } from "./router.js";
+import { app, emptyFilters, findAd, load, refresh, save } from "./state.js";
+import { $, daysAgo, toast } from "./utils.js";
+import { openAd } from "./views/ad-dialog.js";
+import { renderAds, renderChips, renderResults, romaniaMap } from "./views/ads.js";
+import { renderChat, sendMessage, startChat } from "./views/chat.js";
+import { publishDraft, renderForm, renderFormAside } from "./views/form.js";
+
+addEventListener("hashchange", () => {
+  render();
+  scrollTo(0, 0);
+  sync();
+});
+// Trimite o acțiune la server, apoi arată rezultatul.
+const remote = async (work, ok) => {
+  try {
+    await work();
+    await refresh();
+    render();
+    toast(ok);
+  } catch (e) {
+    toast(e.message);
+  }
+};
+const ACT = {
+  open: openAd,
+  x: () => $("#dlg").close(),
+  go: goTo,
+  chat: startChat,
+  city: (c) => {
+    app.filters.city = app.filters.city === c ? "" : c;
+    renderAds();
+    $("#res").scrollIntoView({ block: "center" });
+  },
+  chip: (v, e) => {
+    app.filters[e.dataset.k] = v;
+    renderChips();
+    renderResults();
+  },
+  clear: () => {
+    app.filters = emptyFilters();
+    renderAds();
+  },
+  fcat: (c) => {
+    app.data.draft[app.type].cat = c;
+    if (c === "acte") delete app.data.draft[app.type].photo;
+    save();
+    renderForm();
+  },
+  fplace: (p) => {
+    app.data.draft[app.type].place = p;
+    save();
+    renderForm();
+  },
+  nophoto: () => {
+    delete app.data.draft[app.type].photo;
+    save();
+    renderForm();
+  },
+  fact: (id) => {
+    const a = findAd(id);
+    app.data.draft.f = { cat: "acte", doc: a.title, ini: a.ini, city: a.city, date: daysAgo(0) };
+    save();
+    goTo("gasit");
+  },
+  handed: (id) => {
+    if (LIVE) return remote(() => setAd(id, "handed"), "Mulțumim! Am notat că actul a fost predat.");
+    findAd(id).done = true;
+    save();
+    render();
+    toast("Mulțumim! Am notat că actul a fost predat.");
+  },
+  close: (id) => {
+    if (LIVE) return remote(() => setAd(id, "close"), "Anunț închis. Ne bucurăm!");
+    findAd(id).closed = true;
+    save();
+    render();
+    toast("Anunț închis. Ne bucurăm!");
+  },
+  del: (id) => {
+    if (LIVE) return remote(() => setAd(id, "delete"), "Anunț șters.");
+    const a = findAd(id);
+    app.data.ads = app.data.ads.filter((x) => x !== a);
+    save();
+    render();
+    toast("Anunț șters.");
+  },
+  rep: () => {
+    if (LIVE) return remote(() => reportAd($("#dlg").dataset.id), "Mulțumim. Raportarea a fost trimisă.");
+    const a = findAd($("#dlg").dataset.id);
+    a.rep = true;
+    save();
+    openAd(a.id);
+    toast("Mulțumim. Anunțul ar ajunge la moderare.");
+  },
+  cur: (id) => {
+    app.currentChat = id;
+    renderChat();
+  },
+  say: (_, e) => sendMessage(e.textContent),
+  // Două apăsări, ca să nu ștergi din greșeală.
+  wipe: (_, e) => {
+    if (!e.dataset.sure) {
+      e.dataset.sure = 1;
+      e.textContent = "Sigur? Apasă din nou ca să ștergi anunțurile și conversațiile tale";
+      return;
+    }
+    remote(async () => {
+      await deleteMyData();
+      Object.assign(app.data, { draft: {}, seen: [], read: {} });
+      save();
+    }, "Datele tale au fost șterse.");
+  },
+  reset: () => {
+    app.data = createDemoData();
+    app.currentChat = null;
+    app.filters = emptyFilters();
+    save();
+    toast("Datele demo au fost resetate.");
+    goTo("anunturi");
+  },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (b) ACT[b.dataset.a](b.dataset.id, b);
+  else if (e.target === $("#dlg")) $("#dlg").close();
+});
+document.addEventListener("keydown", (e) => {
+  const g = e.target.closest?.("#map g");
+  if (g && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    ACT.city(g.dataset.id);
+  }
+});
+document.addEventListener("input", (e) => {
+  const d = e.target.dataset;
+  if (d.f) {
+    app.filters[d.f] = e.target.value;
+    renderResults();
+    if (d.f === "city") $("#map").outerHTML = romaniaMap();
+  } else if (d.d) {
+    app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    save();
+    renderFormAside();
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "p-photo") return;
+  const f = e.target.files[0];
+  if (!f) return;
+  const i = new Image(),
+    u = URL.createObjectURL(f);
+  i.onload = () => {
+    const k = Math.min(1, 640 / Math.max(i.width, i.height)),
+      c = document.createElement("canvas");
+    c.width = i.width * k;
+    c.height = i.height * k;
+    c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(u);
+    app.data.draft[app.type].photo = c.toDataURL("image/jpeg", 0.75);
+    save();
+    renderForm();
+  };
+  i.onerror = () => toast("Fotografia nu a putut fi citită. Încearcă JPG sau PNG.");
+  i.src = u;
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.id === "fm") publishDraft();
+  else if (e.target.id === "cf") sendMessage($("#c-in").value);
+});
+load();
+render();
+
+// Doar în modul live: aduce noutățile și fotografiile de pe server.
+const photos = new Map();
+const showPhoto = new IntersectionObserver((es) => {
+  for (const { isIntersecting, target: i } of es) {
+    if (!isIntersecting) continue;
+    showPhoto.unobserve(i);
+    const id = i.dataset.photo;
+    if (!photos.has(id)) photos.set(id, getPhoto(id));
+    photos
+      .get(id)
+      .then((src) => src && (i.src = src))
+      .catch(() => photos.delete(id));
+  }
+});
+let offline = false;
+async function sync(chatsOnly) {
+  if (!LIVE) return;
+  try {
+    const changed = await refresh(chatsOnly && app.loaded);
+    offline = false;
+    if (changed) redraw();
+  } catch (e) {
+    if (!offline) toast(e.message);
+    offline = true;
+    if (!app.loaded && $("#res")) $("#res").textContent = "Anunțurile nu s-au putut încărca. Reîncercăm automat.";
+  }
+}
+// Nu întrerupe pe cineva care scrie sau citește un anunț deschis.
+function redraw() {
+  const v = currentView(),
+    typing = document.activeElement?.matches("input, select, textarea");
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "reguli") return;
+  if (v === "mesaje") {
+    const d = $("#c-in")?.value || "";
+    render();
+    if ($("#c-in")) $("#c-in").value = d;
+    if (typing) $("#c-in")?.focus();
+  } else if (typing) renderResults();
+  else {
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+  }
+}
+if (LIVE) {
+  $("#foot").textContent = "Anunțurile sunt publice. Nu trimite bani înainte să vezi obiectul.";
+  new MutationObserver(() =>
+    document.querySelectorAll("img[data-photo]:not([src])").forEach((i) => showPhoto.observe(i)),
+  ).observe(document.body, { childList: true, subtree: true });
+  if ($("#res")) $("#res").textContent = "Se încarcă anunțurile…";
+  sync();
+  // Mesajele la 10 secunde, anunțurile la 2 minute: consumă puțin din planul gratuit.
+  let tick = 0;
+  setInterval(() => document.hidden || sync(++tick % 12 !== 0), 10000);
+}

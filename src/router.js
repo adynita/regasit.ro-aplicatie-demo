@@ -1,0 +1,38 @@
+import { app, myMatches, unreadChats } from "./state.js";
+import { $ } from "./utils.js";
+import { renderAds } from "./views/ads.js";
+import { renderChat } from "./views/chat.js";
+import { renderForm } from "./views/form.js";
+import { renderMatches } from "./views/matches.js";
+import { renderRules } from "./views/rules.js";
+
+// Afișează ecranul din hash-ul adresei, de exemplu #potriviri.
+export const currentView = () => location.hash.slice(1) || "anunturi",
+  goTo = (h) => {
+    if (currentView() === h) render();
+    else location.hash = h;
+  };
+export function render() {
+  const v = currentView();
+  $("#hero").innerHTML = "";
+  if ($("#dlg").open) $("#dlg").close();
+  if (v === "potriviri") renderMatches();
+  else if (v === "mesaje") renderChat();
+  else if (v === "reguli") renderRules();
+  else if (v === "pierdut" || v === "gasit") {
+    app.type = v === "gasit" ? "f" : "l";
+    renderForm();
+  } else renderAds();
+  const n = myMatches().filter((m) => !app.data.seen.includes(m.id)).length;
+  $("#nav").innerHTML = [
+    ["anunturi", "Anunțuri"],
+    ["potriviri", "Potriviri", n],
+    ["mesaje", "Mesaje", unreadChats()],
+    ["reguli", "Reguli"],
+  ]
+    .map(
+      ([h, t, n]) =>
+        `<a href="#${h}"${v === h ? ' aria-current="page"' : ""}>${t}${n ? `<span class="n">${n}</span>` : ""}</a>`,
+    )
+    .join("");
+}

@@ -1,0 +1,46 @@
+import { createClient } from "@supabase/supabase-js";
+
+// Legătura cu Supabase. Fără config.js completat, aplicația rămâne în modul demo.
+const cfg = globalThis.REGASIT_CONFIG || {};
+export const LIVE = !!(cfg.url && cfg.key);
+export const CONTACT = cfg.contact || "";
+const db = LIVE ? createClient(cfg.url, cfg.key) : null;
+
+async function rpc(name, args) {
+  const { data, error } = await db.rpc(name, args);
+  if (!error) return data;
+  console.error(name, error);
+  // P0001 = mesaj scris de noi în schema.sql, deci potrivit pentru utilizator.
+  throw new Error(error.code === "P0001" ? error.message : "Nu am putut contacta serverul. Încearcă din nou.");
+}
+const signedIn = async () => !!(await db.auth.getSession()).data.session;
+let signingIn;
+// Contul anonim se creează abia la prima acțiune, nu la simpla vizită.
+const ensureUser = () =>
+  (signingIn ??= (async () => {
+    if (await signedIn()) return;
+    const { error } = await db.auth.signInAnonymously();
+    if (error) {
+      console.error(error);
+      throw new Error("Nu am putut porni sesiunea. Încearcă din nou peste câteva minute.");
+    }
+  })().finally(() => (signingIn = null)));
+const write = async (name, args) => {
+  await ensureUser();
+  return rpc(name, args);
+};
+
+export async function fetchAll() {
+  const [ads, chats] = await Promise.all([rpc("list_ads"), fetchChats()]);
+  return { ads: ads.map(({ mine, ...a }) => ({ ...a, by: mine ? "Tu" : "un utilizator" })), chats };
+}
+export const fetchChats = async () => ((await signedIn()) ? rpc("my_chats") : []);
+export const getPhoto = (id) => rpc("get_photo", { ad_id: id });
+export const publishAd = (a) => write("publish_ad", { a });
+export const setAd = (id, action) => write("set_ad", { ad_id: id, action });
+export const reportAd = (id) => write("report_ad", { ad_id: id });
+export const startRemoteChat = (id) => write("start_chat", { ad_id: id });
+export const sendRemote = (id, body) => write("send_message", { chat_id: id, body });
+export const deleteMyData = async () => {
+  if (await signedIn()) await rpc("delete_my_data");
+};

@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+
+// Rulează schema.sql pe un Postgres local, cu un „auth” ca în Supabase.
+export async function createDb() {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+  await db.exec(readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8"));
+  return db;
+}
+export const as = (db, uid, sql, params) =>
+  db.transaction(async (tx) => {
+    await tx.query("select set_config('test.uid', $1, true)", [uid || ""]);
+    await tx.exec(`set local role ${uid ? "authenticated" : "anon"}`);
+    return (await tx.query(sql, params)).rows;
+  });
+const U = [1, 2, 3, 4, 5].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
+const found = {
+  t: "f", cat: "portofele", title: "Portofel maro", desc: "Portofel maro din piele", city: "Sibiu", area: "Centru",
+  date: "2026-01-02", q: "Ce monedă e în el?", ans: "coroană", pic: "wallet", col: "#8a5230",
+};
+const doc = { t: "f", cat: "acte", title: "Pașaport", city: "Sibiu", area: "Centru", date: "2026-01-02", ini: "A. M.", place: "Unitate de poliție", pic: "id", col: "#7ba7d9" };
+
+test("baza de date", async (t) => {
+  const db = await createDb();
+  for (const u of U) await db.query("insert into auth.users values ($1)", [u]);
+  const pub = async (u, a) => (await as(db, u, "select publish_ad($1) r", [a]))[0].r;
+  const list = async (u) => (await as(db, u, "select list_ads() r"))[0].r;
+  const chats = async (u) => (await as(db, u, "select my_chats() r"))[0].r;
+  const say = (u, c, m) => as(db, u, "select send_message($1, $2)", [c, m]);
+  const id = await pub(U[0], found);
+
+  await t.test("anunțul e văzut de toți, fără răspuns și autor", async () => {
+    const [a] = await list(null);
+    assert.equal(a.id, id);
+    assert.equal(a.mine, false);
+    assert.equal((await list(U[0]))[0].mine, true);
+    assert.doesNotMatch(JSON.stringify(a), /coroan|0000-4000|Ce monedă/);
+  });
+  await t.test("tabelele și scrierea anonimă sunt închise", async () => {
+    for (const tb of ["ads", "ad_answers", "chats", "messages", "reports"])
+      for (const u of [null, U[1]]) await assert.rejects(as(db, u, `select * from ${tb}`), /permission denied/);
+    await assert.rejects(pub(null, found), /permission denied/);
+  });
+  await t.test("regulile de publicare", async () => {
+    await assert.rejects(pub(U[0], { ...found, desc: "sună la 0722 123 456" }), /telefonul/);
+    await assert.rejects(pub(U[0], { ...found, desc: "scrie la a@b.ro acum" }), /e-mailul/);
+    await assert.rejects(pub(U[0], { ...found, desc: "cnp 1960101123456 aici" }), /CNP/);
+    await assert.rejects(pub(U[0], { ...found, col: '"><script>' }), /regulile/);
+    await assert.rejects(pub(U[0], { ...found, photo: "https://x.ro/a.jpg" }), /regulile/);
+    await assert.rejects(pub(U[0], { ...doc, desc: "seria SB 123456" }), /seria/);
+    await assert.rejects(pub(U[0], { ...doc, photo: "data:image/jpeg;base64,AAAA" }), /regulile/);
+    await assert.rejects(pub(U[0], { ...doc, ini: "Ana Maria" }), /regulile/);
+    await assert.rejects(pub(U[0], { ...doc, place: "" }), /regulile/);
+  });
+  await t.test("fără mesaje la acte", async () => {
+    const d = await pub(U[0], doc);
+    await assert.rejects(as(db, U[1], "select start_chat($1)", [d]), /La acte/);
+  });
+  await t.test("verificarea proprietarului și mascarea", async () => {
+    const c = (await as(db, U[1], "select start_chat($1) r", [id]))[0].r;
+    await say(U[1], c, "euro");
+    assert.equal((await chats(U[1]))[0].wait, true);
+    await say(U[1], c, "o COROANA");
+    assert.equal((await chats(U[1]))[0].wait, false);
+    await say(U[0], c, "sună-mă la 0722123456");
+    const ms = (await chats(U[1]))[0].ms;
+    assert.ok(ms.some(([w, m]) => w === "x" && m === "sună-mă la [telefon ascuns]"));
+    assert.deepEqual(await chats(U[2]), []);
+    await assert.rejects(say(U[2], c, "salut"), /nu mai există/);
+  });
+  await t.test("blocare după trei greșeli", async () => {
+    const c = (await as(db, U[2], "select start_chat($1) r", [id]))[0].r;
+    for (const x of ["a", "b", "c"]) await say(U[2], c, x);
+    assert.equal((await chats(U[2]))[0].blocked, true);
+    await assert.rejects(say(U[2], c, "coroana"), /blocată/);
+  });
+  await t.test("doar autorul își schimbă anunțul", async () => {
+    await assert.rejects(as(db, U[1], "select set_ad($1, 'delete')", [id]), /nu e al tău/);
+    await as(db, U[0], "select set_ad($1, 'close')", [id]);
+    assert.equal((await list(null)).find((a) => a.id === id).closed, true);
+  });
+  await t.test("trei raportări ascund anunțul", async () => {
+    for (const u of [U[1], U[1], U[2]]) await as(db, u, "select report_ad($1)", [id]);
+    assert.ok((await list(null)).some((a) => a.id === id));
+    await as(db, U[3], "select report_ad($1)", [id]);
+    assert.ok(!(await list(null)).some((a) => a.id === id));
+  });
+  await t.test("ștergerea datelor proprii", async () => {
+    await as(db, U[0], "select delete_my_data()");
+    assert.deepEqual(await list(null), []);
+    assert.equal((await db.query("select count(*)::int n from messages")).rows[0].n, 0);
+  });
+  await db.close();
+});
