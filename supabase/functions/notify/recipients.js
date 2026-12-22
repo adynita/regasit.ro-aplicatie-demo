@@ -46,16 +46,17 @@ export const forMessage = (msg, chat, ad) => [
     tag: "mesaj-" + chat.id,
   },
 ];
-// E-mailul către administrator la un anunț nou sau raportat: doar text, fără fotografie și fără răspunsul de verificare.
-export const adminEmail = (ad, site, report = false) => ({
-  subject: `${report ? reportTitle(ad) : "Anunț nou"} (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
+// E-mailul către administrator la un anunț nou, modificat sau raportat: doar text, fără fotografie și fără răspunsul de verificare.
+export const adminEmail = (ad, site, kind = "ad") => ({
+  subject: `${kind === "report" ? reportTitle(ad) : kind === "edit" ? "Anunț modificat" : "Anunț nou"} (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
   text: [
     `${ad.title}${ad.ini ? ` (${ad.ini})` : ""}, ${kindOf(ad)}`,
     `Loc: ${[placeOf(ad), ad.area].filter(Boolean).join(", ")}`,
     `Data: ${ad.date.split("-").reverse().join(".")}`,
     ...(ad.desc ? ["", ad.desc] : []),
     "",
-    ...(report ? [ad.hidden ? "Anunțul nu mai apare pe site." : "Anunțul încă apare pe site.", ""] : []),
+    ...(kind === "report" ? [ad.hidden ? "Anunțul nu mai apare pe site." : "Anunțul încă apare pe site.", ""] : []),
+    ...(kind === "edit" ? ["Mai sus e anunțul după modificare. Fotografia o vezi în Admin.", ""] : []),
     `Îl poți ascunde sau șterge aici: ${site}/#admin`,
   ].join("\n"),
 });

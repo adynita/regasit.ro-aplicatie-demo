@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -211,6 +211,27 @@ test("baza de date", async (t) => {
     await assert.rejects(edit(U[2], found), /nu e al tău/);
     await assert.rejects(as(db, null, "select update_ad($1, $2)", [id, found]), /permission denied/);
     await as(db, U[4], "select set_ad($1, 'delete')", [id]);
+  });
+  await t.test("e-mail la modificare", async () => {
+    await db.exec(`create schema net; create table net.calls (body jsonb);
+      create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$
+        insert into net.calls values (body) returning 1::bigint $$;`);
+    await db.query("update push_config set hook_url = 'https://exemplu.ro'");
+    const id = await pub(U[4], found);
+    const edit = (title) => as(db, U[4], "select update_ad($1, $2)", [id, { ...found, title, q: "", ans: "" }]);
+    const kinds = async () => (await db.query("select body ->> 'kind' k from net.calls")).rows.map((x) => x.k);
+    await edit(found.title);
+    await as(db, U[4], "select set_ad($1, 'close')", [id]);
+    assert.deepEqual(await kinds(), ["ad"]);
+    await db.query("update ads set closed = false where id = $1", [id]);
+    await edit("Alt titlu");
+    await edit("Încă un titlu");
+    assert.deepEqual(await kinds(), ["ad", "edit"]);
+    await db.query("update ads set edit_mail_at = now() - interval '11 minutes' where id = $1", [id]);
+    await edit("Al treilea titlu");
+    assert.deepEqual(await kinds(), ["ad", "edit", "edit"]);
+    await as(db, U[4], "select set_ad($1, 'delete')", [id]);
+    await db.exec("drop schema net cascade");
   });
   await t.test("curățarea zilnică", async () => {
     const id = (n) => `00000000-0000-4000-9000-00000000000${n}`;

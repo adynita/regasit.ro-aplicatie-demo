@@ -14,6 +14,8 @@ const COLS =
   "id,owner,t,cat,title,desc:descr,county,city,area,via,county2,city2,stops,date,ini,closed,hidden";
 
 async function recipients(kind, id, site) {
+  // La modificări pleacă doar e-mailul către administrator.
+  if (kind === "edit") return [];
   const admins = (await get(db.from("admins").select("user_id"))).map((x) => x.user_id);
   if (kind === "msg") {
     const msg = await get(db.from("messages").select("sender,chat").eq("id", id).single());
@@ -42,13 +44,13 @@ async function emailAdmin(kind, id, cfg) {
         Authorization: `Bearer ${key.trim()}`,
         "Content-Type": "application/json",
         "User-Agent": "notify/1.0",
-        // La raportări nu punem cheie: același anunț poate fi raportat de mai multe ori.
+        // La raportări și modificări nu punem cheie: se pot repeta pentru același anunț.
         ...(kind === "ad" && { "Idempotency-Key": "anunt-" + id }),
       },
       body: JSON.stringify({
         from: "regasit.ro <onboarding@resend.dev>",
         to: [cfg.admin_email],
-        ...adminEmail(ad, cfg.site, kind === "report"),
+        ...adminEmail(ad, cfg.site, kind),
       }),
       signal: AbortSignal.timeout(10000),
     });

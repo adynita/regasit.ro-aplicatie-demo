@@ -187,6 +187,7 @@ test("e-mailul către administrator", async () => {
   assert.equal(m.subject, "Anunț nou (găsit): Portofel maro, Iași");
   assert.match(m.text, /https:\/\/exemplu\.ro\/#admin/);
   assert.ok(!m.text.includes("secret"));
-  assert.match(adminEmail(found, "", true).subject, /^Anunț raportat \(găsit\)/);
-  assert.match(adminEmail({ ...found, hidden: true }, "", true).subject, /^Anunț ascuns după raportări/);
+  assert.match(adminEmail(found, "", "edit").subject, /^Anunț modificat \(găsit\)/);
+  assert.match(adminEmail(found, "", "report").subject, /^Anunț raportat \(găsit\)/);
+  assert.match(adminEmail({ ...found, hidden: true }, "", "report").subject, /^Anunț ascuns după raportări/);
 });
