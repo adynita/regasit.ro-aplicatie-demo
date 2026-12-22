@@ -1,0 +1,1 @@
+# regasit.ro-aplicatie-demo
