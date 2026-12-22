@@ -7,7 +7,7 @@ Fără `public/config.js` completat, pornește în modul demo: anunțuri inventa
 ## Activarea bazei de date
 
 1. Creează un proiect gratuit pe supabase.com, într-o regiune din UE.
-2. În **SQL Editor**, lipește tot conținutul din `supabase/schema.sql` și apasă **Run**, o singură dată.
+2. În **SQL Editor**, lipește tot conținutul din `supabase/schema.sql` și apasă **Run**, o singură dată. Apoi rulează la fel fișierele numerotate, în ordine (`002_…`).
 3. În setările **Authentication**, activează **Anonymous sign-ins**.
 4. Copiază `config.example.js` ca `public/config.js` și pune acolo Project URL și cheia **publishable**. Fișierul nu se salvează în Git. Nu folosi cheia `secret` sau `service_role`.
 5. Pune site-ul online.

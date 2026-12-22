@@ -45,7 +45,7 @@ export const policyHtml = (operator, contact) => {
       ul(
         "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an de afișare. Anunțurile mai vechi sunt șterse automat când cineva publică un anunț nou.",
         "Raportările: până la ștergerea anunțului sau a datelor tale.",
-        "Identificatorul anonim: până ceri ștergerea lui.",
+        "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui.",
         "Copiile de siguranță și jurnalele tehnice: după termenele furnizorilor.",
       ),
     ),
@@ -57,7 +57,7 @@ export const policyHtml = (operator, contact) => {
       "Drepturile tale",
       ul(
         "Poți cere accesul la date, corectarea, ștergerea, restricționarea sau portabilitatea lor și te poți opune prelucrării.",
-        `Îți poți șterge anunțurile, conversațiile începute de tine și raportările din <a href="#reguli">Reguli</a>, cu „Șterge toate datele mele”.`,
+        `Îți poți șterge anunțurile, conversațiile începute de tine, raportările și identificatorul anonim din <a href="#reguli">Reguli</a>, cu „Șterge toate datele mele”.`,
         "Dacă un anunț conține date despre tine, îl poți raporta sau ne poți scrie, chiar dacă nu l-ai publicat tu.",
         "Răspundem în cel mult o lună. Fiindcă nu îți știm numele, îți putem cere detalii ca să găsim anunțul.",
         `Poți depune plângere la ANSPDCP, <a href="https://www.dataprotection.ro">dataprotection.ro</a>.`,

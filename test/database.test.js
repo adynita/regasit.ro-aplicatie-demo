@@ -7,12 +7,13 @@ import { PGlite } from "@electric-sql/pglite";
 export async function createDb() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  await db.exec(readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8"));
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql"])
+    await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
 export const as = (db, uid, sql, params) =>
@@ -97,6 +98,11 @@ test("baza de date", async (t) => {
     await as(db, U[0], "select delete_my_data()");
     assert.deepEqual(await list(null), []);
     assert.equal((await db.query("select count(*)::int n from messages")).rows[0].n, 0);
+    const left = (await db.query("select id from auth.users order by id")).rows.map((r) => r.id);
+    assert.deepEqual(left, U.slice(1));
+    await db.query("update auth.users set is_anonymous = false where id = $1", [U[4]]);
+    await as(db, U[4], "select delete_my_data()");
+    assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 4);
   });
   await db.close();
 });

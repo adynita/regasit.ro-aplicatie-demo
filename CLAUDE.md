@@ -34,7 +34,7 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 
 - JavaScript simplu, module ES, Vite. Fără framework. `npm run dev`, `npm test`, `npm run build`.
 - Două moduri: demo (`public/config.js` lipsă sau gol; modelul e `config.example.js`, totul în localStorage) și live (Supabase). `LIVE` vine din `src/backend.js`, singurul fișier care vorbește cu serverul.
-- `supabase/schema.sql` este sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
+- `supabase/schema.sql` plus fișierele numerotate (`002_…`) sunt sursa bazei de date. Tabelele sunt închise; accesul trece doar prin funcțiile SQL, care repetă regulile din `moderation.js`. Schimbă-le împreună. După lansare, modificările se scriu ca fișiere SQL noi.
 - Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.
 - `src/state.js` ține starea în `app`.
 - Ecranele din `src/views/` scriu HTML ca text. Orice valoare venită de la utilizator trece prin `escapeHtml`.

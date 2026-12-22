@@ -43,5 +43,8 @@ export const reportAd = (id) => write("report_ad", { ad_id: id });
 export const startRemoteChat = (id) => write("start_chat", { ad_id: id });
 export const sendRemote = (id, body) => write("send_message", { chat_id: id, body });
 export const deleteMyData = async () => {
-  if (await signedIn()) await rpc("delete_my_data");
+  if (!(await signedIn())) return;
+  await rpc("delete_my_data");
+  // Contul nu mai există pe server; uităm și sesiunea. Următoarea acțiune creează alt cont.
+  await db.auth.signOut({ scope: "local" });
 };
