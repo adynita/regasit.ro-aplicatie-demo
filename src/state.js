@@ -6,7 +6,7 @@ import { findMatches } from "./matching.js";
 // Starea aplicației. În modul demo stă toată în localStorage. În modul live, anunțurile și mesajele
 // vin de pe server, iar în browser rămân doar ciornele și ce ai văzut deja.
 export const app = { data: null, filters: null, type: "l", currentChat: null };
-export const emptyFilters = () => ({ q: "", t: "", cat: "", county: "", from: "", to: "" });
+export const emptyFilters = () => ({ q: "", t: "", cat: "", county: "", city: "", from: "", to: "" });
 app.filters = emptyFilters();
 const KEY = LIVE ? "regasit-live" : "pierdut-gasit-demo";
 export function load() {

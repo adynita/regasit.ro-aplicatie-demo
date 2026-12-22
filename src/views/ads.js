@@ -1,4 +1,4 @@
-import { CATEGORIES, COUNTIES, ROMANIA_PATH } from "../constants.js";
+import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS } from "../constants.js";
 import { app, isMine, myMatches } from "../state.js";
 import { $, countLabel, escapeHtml, fold } from "../utils.js";
 import { card, counties, countyName, name, options } from "./shared.js";
@@ -10,6 +10,7 @@ export const filteredAds = () =>
         (!app.filters.t || (app.filters.t === "m" ? isMine(a) : a.t === app.filters.t)) &&
         (!app.filters.cat || a.cat === app.filters.cat) &&
         (!app.filters.county || a.county === app.filters.county) &&
+        (!app.filters.city || a.city === app.filters.city) &&
         (!app.filters.from || a.date >= app.filters.from) &&
         (!app.filters.to || a.date <= app.filters.to) &&
         fold(app.filters.q)
@@ -53,7 +54,16 @@ export function renderAds() {
 export function renderChips() {
   const c = (k, v, n) =>
     `<button class="chip" data-a="chip" data-k="${k}" data-id="${v}" aria-pressed="${app.filters[k] === v}">${n}</button>`;
+  // Filtrul pe sectoare apare doar pentru București.
+  const sectors =
+    app.filters.county === "B"
+      ? c("city", "", "Tot Bucureștiul") +
+        SECTORS.map((x, i) => c("city", x, `Sectorul ${i + 1}`)).join("") +
+        c("city", "București", "Sector necunoscut") +
+        '<span style="flex-basis:100%"></span>'
+      : "";
   $("#ch").innerHTML =
+    sectors +
     c("t", "", "Toate") +
     c("t", "l", "Pierdute") +
     c("t", "f", "Găsite") +

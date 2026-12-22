@@ -33,6 +33,7 @@ const ACT = {
   chat: startChat,
   county: (c) => {
     app.filters.county = app.filters.county === c ? "" : c;
+    app.filters.city = "";
     renderAds();
     $("#res").scrollIntoView({ block: "center" });
   },
@@ -140,8 +141,12 @@ document.addEventListener("input", (e) => {
   const d = e.target.dataset;
   if (d.f) {
     app.filters[d.f] = e.target.value;
+    if (d.f === "county") {
+      app.filters.city = "";
+      $("#map").outerHTML = romaniaMap();
+      renderChips();
+    }
     renderResults();
-    if (d.f === "county") $("#map").outerHTML = romaniaMap();
   } else if (d.d) {
     app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save();
