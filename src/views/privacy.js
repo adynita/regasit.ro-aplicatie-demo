@@ -43,9 +43,9 @@ export const policyHtml = (operator, contact) => {
     s(
       "Cât timp le păstrăm",
       ul(
-        "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an de afișare. Anunțurile mai vechi sunt șterse automat când cineva publică un anunț nou.",
+        "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an. Cele mai vechi sunt șterse automat, printr-o curățare zilnică.",
         "Raportările: până la ștergerea anunțului sau a datelor tale.",
-        "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui.",
+        "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui. Dacă are peste 30 de zile și nu mai are anunțuri, conversații sau raportări, se șterge automat.",
         "Copiile de siguranță și jurnalele tehnice: după termenele furnizorilor.",
       ),
     ),

@@ -7,12 +7,12 @@ import { PGlite } from "@electric-sql/pglite";
 export async function createDb() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create schema auth;
-    create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
+    create table auth.users (id uuid primary key, is_anonymous boolean not null default true, created_at timestamptz not null default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -103,6 +103,21 @@ test("baza de date", async (t) => {
     await db.query("update auth.users set is_anonymous = false where id = $1", [U[4]]);
     await as(db, U[4], "select delete_my_data()");
     assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 4);
+  });
+  await t.test("curățarea zilnică", async () => {
+    const id = (n) => `00000000-0000-4000-9000-00000000000${n}`;
+    // 1 vechi nefolosit, 2 vechi cu anunț, 3 nou, 4 vechi neanonim, 5 cu anunț expirat, 6 vechi cu conversație
+    for (const [n, days, anon] of [[1, 40, true], [2, 40, true], [3, 5, true], [4, 40, false], [5, 400, true], [6, 40, true]])
+      await db.query("insert into auth.users values ($1, $2, now() - $3 * interval '1 day')", [id(n), anon, days]);
+    const ad = await pub(id(2), found);
+    const old = await pub(id(5), found);
+    await as(db, id(6), "select start_chat($1)", [ad]);
+    await db.query("update ads set created_at = now() - interval '400 days' where id = $1", [old]);
+    await assert.rejects(as(db, id(2), "select private.cleanup()"), /permission denied/);
+    await db.query("select private.cleanup()");
+    const left = (await db.query("select id from auth.users where id::text like '%-9000-%' order by id")).rows.map((r) => r.id);
+    assert.deepEqual(left, [2, 3, 4, 6].map(id));
+    assert.deepEqual((await db.query("select id from ads")).rows, [{ id: ad }]);
   });
   await db.close();
 });
