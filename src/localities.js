@@ -33,11 +33,22 @@ export function findLocality(list, text) {
   };
 }
 
+// Un anunț „Pe drum” are două capete, celelalte un singur loc.
+export const ends = (a) =>
+  a.via
+    ? [
+        { county: a.county, city: a.city },
+        { county: a.county2, city: a.city2 },
+      ]
+    : [{ county: a.county, city: a.city }];
+
 // Coordonatele tuturor localităților. Se încarcă doar când cineva caută „în jur”.
 let coords;
-const loadCoords = () =>
+export let coordsNow = null; // valorile deja încărcate, pentru potrivirea pe traseu
+export const loadCoords = () =>
   (coords ||= fetch("./coordonate.json")
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .then((x) => (coordsNow = x))
     .catch((e) => {
       coords = null;
       throw e;
@@ -54,5 +65,18 @@ export function placesWithin(all, county, city, km) {
     for (const [n, [lat, lng]] of Object.entries(list))
       if (Math.hypot((lat - from[0]) * 111.2, (lng - from[1]) * kx) <= km) found.add(placeKey(c, n));
   return found;
+}
+const pointOf = (all, p) => all?.[p.county]?.[p.county === "B" ? "București" : p.city];
+// Distanța în km de la un loc la linia dreaptă dintre capete. null dacă lipsesc coordonatele.
+export function kmFromRoute(all, place, [from, to]) {
+  const [p, a, b] = [place, from, to].map((x) => pointOf(all, x));
+  if (!p || !a || !b) return null;
+  const kx = 111.32 * Math.cos((p[0] * Math.PI) / 180),
+    xy = ([lat, lng]) => [(lng - p[1]) * kx, (lat - p[0]) * 111.2],
+    [ax, ay] = xy(a),
+    [bx, by] = xy(b),
+    [dx, dy] = [bx - ax, by - ay],
+    k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(ax + k * dx, ay + k * dy);
 }
 export const loadNearby = async (county, city, km) => placesWithin(await loadCoords(), county, city, km);

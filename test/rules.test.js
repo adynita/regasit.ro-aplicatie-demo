@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTIES, NEIGHBOURS } from "../src/constants.js";
-import { findLocality, loadLocalities, placesWithin } from "../src/localities.js";
+import { findLocality, loadCoords, loadLocalities, placesWithin } from "../src/localities.js";
 import { match, findMatches } from "../src/matching.js";
 import { checkText, maskPersonalData } from "../src/moderation.js";
 import { createDemoData } from "../src/demo-data.js";
@@ -82,6 +82,32 @@ test("localitățile din jur, și peste granița județului", () => {
   assert.ok(placesWithin(all, "IF", "Otopeni", 20).has("B|București"));
   assert.ok(placesWithin(all, "PH", "Ploiești", 50).size > placesWithin(all, "PH", "Ploiești", 10).size);
   assert.equal(placesWithin(all, "IS", "Inventat", 20), null);
+});
+
+test("anunțurile „Pe drum” se potrivesc după capete și traseu", async () => {
+  const L = { ...lost, title: "Rucsac negru", desc: "", via: "tren", area: "IR 1662", county: "IS", city: "Iași", county2: "CJ", city2: "Cluj-Napoca" };
+  const place = (county, city, x) => ({ ...L, id: "2", t: "f", date: "2026-12-11", via: "", area: "gară", county, city, county2: "", city2: "", ...x });
+  const ride = (x) => ({ ...L, id: "2", t: "f", date: "2026-12-11", ...x });
+  const far = { ...L, county: "B", city: "București" };
+  assert.equal(match(far, place("BV", "Făgăraș")), null); // fără coordonate contează doar capetele
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response(readFileSync(new URL("../public/coordonate.json", import.meta.url)));
+  await loadCoords();
+  globalThis.fetch = real;
+  assert.equal(match(L, place("IS", "Iași")).s, 75);
+  assert.equal(match(L, place("CJ", "Cluj-Napoca")).s, 75);
+  assert.match(match(L, place("NT", "Târgu Neamț")).why.join(), /pe traseul Iași → Cluj-Napoca, la Târgu Neamț/);
+  assert.match(match(far, place("BV", "Făgăraș")).why.join(), /pe traseul București → Cluj-Napoca, la Făgăraș/);
+  assert.equal(match(L, place("CT", "Constanța")), null);
+  assert.equal(match(L, ride({ area: "" })).s, 75);
+  // sens invers, același număr de tren
+  const back = match(L, ride({ county: "CJ", city: "Cluj-Napoca", county2: "IS", city2: "Iași", area: "tren 1662" }));
+  assert.equal(match(L, ride({ area: "IR 1999" })).s, 75);
+  assert.equal(back.s, 85);
+  assert.match(back.why.join(), /același traseu.*același număr/);
+  assert.equal(match(L, ride({ county: "CT", city: "Constanța", county2: "TL", city2: "Tulcea", area: "" })), null);
+  // anunțul găsit e cel „pe drum”
+  assert.ok(match(place("IS", "Iași", { t: "l", date: "2026-12-10" }), ride({})));
 });
 
 test("lista județelor vecine este completă și simetrică", () => {

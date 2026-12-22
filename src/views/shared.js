@@ -1,5 +1,5 @@
 import { picture } from "../art.js";
-import { COUNTIES } from "../constants.js";
+import { COUNTIES, VIA } from "../constants.js";
 import { isMine } from "../state.js";
 import { escapeHtml, formatDate } from "../utils.js";
 
@@ -7,7 +7,9 @@ export const tag = (a) =>
   `<span class="tag ${a.t}">${a.closed ? "Recuperat" : a.t === "l" ? "Pierdut" : "Găsit"}</span>`;
 export const countyName = (a) => COUNTIES[a.county]?.[0] || "";
 export const where = (a) =>
-  `${escapeHtml(a.city)}, ${countyName(a) && a.county !== "B" && countyName(a) !== a.city ? `jud. ${countyName(a)}, ` : ""}${escapeHtml(a.area)} · ${formatDate(a.date)}`;
+  a.via
+    ? `${VIA[a.via] || ""}${a.area ? " " + escapeHtml(a.area) : ""}, ${escapeHtml(a.city)} → ${escapeHtml(a.city2)} · ${formatDate(a.date)}`
+    : `${escapeHtml(a.city)}, ${countyName(a) && a.county !== "B" && countyName(a) !== a.city ? `jud. ${countyName(a)}, ` : ""}${escapeHtml(a.area)} · ${formatDate(a.date)}`;
 export const name = (a) => escapeHtml(a.title) + (a.ini ? ", " + escapeHtml(a.ini) : "");
 export const handoverStatus = (a) =>
   a.cat === "acte" && a.t === "f"

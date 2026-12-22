@@ -45,6 +45,8 @@ export const COUNTIES = {
   VL: ["Vâlcea", 282, 312],
   VN: ["Vrancea", 469, 254],
 };
+// Mijloace de transport pentru anunțurile „Pe drum”
+export const VIA = { tren: "Tren", autobuz: "Autobuz", microbuz: "Microbuz", masina: "Mașină sau taxi" };
 // Sectorul face parte din localitate. „București” simplu înseamnă sector necunoscut.
 export const SECTORS = [1, 2, 3, 4, 5, 6].map((n) => `București, sectorul ${n}`);
 // Județele cu graniță comună. Bucureștiul e legat și de județele din jurul Ilfovului (navetă). Fiecare pereche apare în ambele sensuri; testele verifică simetria.

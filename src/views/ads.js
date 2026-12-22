@@ -1,5 +1,5 @@
-import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS } from "../constants.js";
-import { loadLocalities, loadNearby, placeKey } from "../localities.js";
+import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS, VIA } from "../constants.js";
+import { ends, loadLocalities, loadNearby, placeKey } from "../localities.js";
 import { app, isMine, myMatches } from "../state.js";
 import { $, countLabel, escapeHtml, fold } from "../utils.js";
 import { card, counties, countyName, name, options } from "./shared.js";
@@ -17,7 +17,9 @@ export async function updateNearby() {
   nearby = { id: places ? id : "", places, error: !places };
   if ($("#res")) renderResults();
 }
-const inPlace = (a) => {
+// Anunțurile „Pe drum” apar la ambele capete.
+const inPlace = (ad) => ends(ad).some(atPlace);
+const atPlace = (a) => {
   const f = app.filters;
   if (f.km && nearby?.id === nearbyId() && nearby.places?.has(placeKey(a.county, a.city))) return true;
   return (!f.county || a.county === f.county) && (!f.city || a.city === f.city);
@@ -33,11 +35,11 @@ export const filteredAds = () =>
         (!app.filters.to || a.date <= app.filters.to) &&
         fold(app.filters.q)
           .split(/\s+/)
-          .every((w) => fold([a.title, a.desc, a.area, a.city, countyName(a)].join(" ")).includes(w)),
+          .every((w) => fold([a.title, a.desc, a.area, VIA[a.via], ...ends(a).flatMap((x) => [x.city, countyName(x)])].join(" ")).includes(w)),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
 export function romaniaMap() {
-  const n = (c) => app.data.ads.filter((a) => a.county === c && !a.closed).length;
+  const n = (c) => app.data.ads.filter((a) => !a.closed && ends(a).some((x) => x.county === c)).length;
   // Județele cu anunțuri se desenează ultimele, ca să fie deasupra punctelor goale.
   const list = Object.entries(COUNTIES)
     .map(([c, v]) => [c, v, n(c)])
@@ -89,7 +91,12 @@ export function renderChips() {
     `<button class="chip" data-a="chip" data-k="${k}" data-id="${v}" aria-pressed="${app.filters[k] === v}">${n}</button>`;
   // La București se alege sectorul, la județe localitatea. Cele cu anunțuri apar primele.
   const towns = [
-    ...new Set(app.data.ads.filter((a) => a.county === app.filters.county).map((a) => a.city)),
+    ...new Set(
+      app.data.ads
+        .flatMap(ends)
+        .filter((x) => x.county === app.filters.county)
+        .map((x) => x.city),
+    ),
   ].sort((a, b) => a.localeCompare(b, "ro"));
   const places =
     app.filters.county === "B"

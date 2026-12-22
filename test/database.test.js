@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -67,6 +67,18 @@ test("baza de date", async (t) => {
     assert.equal(l.find((a) => a.id === v).county, "SV");
     assert.equal(l.find((a) => a.id === id).county, "SB"); // trimis fără județ, de o versiune veche
     await assert.rejects(pub(U[4], { ...found, county: "XX" }), /regulile/);
+    await as(db, U[4], "select set_ad($1, 'delete')", [v]);
+  });
+  await t.test("anunț „Pe drum”", async () => {
+    const ride = { ...found, area: "", via: "tren", county: "IS", city: "Iași", county2: "CJ", city2: "Cluj-Napoca" };
+    const v = await pub(U[4], ride);
+    const a = (await list(null)).find((x) => x.id === v);
+    assert.deepEqual([a.via, a.county, a.city, a.county2, a.city2, a.area], ["tren", "IS", "Iași", "CJ", "Cluj-Napoca", ""]);
+    assert.equal((await list(null)).find((x) => x.id === id).via, "");
+    for (const bad of [{ via: "avion" }, { county2: "" }, { city2: "" }, { via: "" }, { county2: "IS", city2: "Iași" }])
+      await assert.rejects(pub(U[4], { ...ride, ...bad }), /regulile/, JSON.stringify(bad));
+    await assert.rejects(pub(U[4], { ...found, area: "" }), /regulile/);
+    await assert.rejects(pub(U[4], { ...ride, area: "0722 123 456" }));
     await as(db, U[4], "select set_ad($1, 'delete')", [v]);
   });
   await t.test("sector din București", async () => {

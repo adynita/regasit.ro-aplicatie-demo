@@ -1,8 +1,9 @@
 import { COUNTIES, NEIGHBOURS } from "./constants.js";
+import { coordsNow, ends, kmFromRoute } from "./localities.js";
 import { daysBetween, fold } from "./utils.js";
 
 // Potrivire: aceeași categorie și același județ sau unul vecin sunt obligatorii. Altă localitate scade scorul,
-// iar alt județ îl scade și mai mult. Apoi contează cuvintele comune și data.
+// iar alt județ îl scade și mai mult. Anunțurile „Pe drum” se compară după capete și traseu. Apoi contează cuvintele comune și data.
 const STOP_WORDS = new Set(
   "pentru care este sunt fara langa gasit gasita gasite pierdut pierduta pierdute foarte unde avea unei unui doua trei mare mici mari raspunde seara cred".split(
     " ",
@@ -19,32 +20,65 @@ export const keywords = (a) => {
   }
   return m;
 };
-export function match(l, f) {
+const place = (a) => {
+  const c = COUNTIES[a.county][0];
+  return c === a.city || a.county === "B" ? a.city : `${a.city}, ${c}`;
+};
+// Cât scade scorul între două locuri și de ce. null dacă sunt prea departe.
+function compare(l, f) {
   const home = l.county === f.county;
-  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0) return null;
   if (!home && !NEIGHBOURS[l.county]?.includes(f.county)) return null;
+  if (!home) return { less: 25, why: `județe apropiate (${place(l)} / ${place(f)})` };
+  if (l.city === f.city) return { less: 0, why: l.city };
+  if (l.county !== "B") return { less: 15, why: `același județ, altă localitate (${l.city} / ${f.city})` };
+  // În București, un sector necunoscut se potrivește cu oricare, iar altul scade puțin scorul.
+  return [l.city, f.city].includes("București")
+    ? { less: 0, why: "București" }
+    : { less: 5, why: `București, sectoare diferite (${l.city.slice(-1)} / ${f.city.slice(-1)})` };
+}
+const ROUTE_KM = 25;
+const route = (a) => ends(a).map((x) => x.city).join(" → ");
+// Același număr de cursă (minimum 3 cifre) sau aceeași firmă.
+function sameLine(l, f) {
+  if (!l.via || !f.via || !l.area || !f.area) return false;
+  const nr = (a) => a.area.match(/\d{3,}/g) || [];
+  return fold(l.area).trim() === fold(f.area).trim() || nr(l).some((x) => nr(f).includes(x));
+}
+// Ca „compare”, dar pentru anunțuri „Pe drum”: contează capetele și localitățile de pe traseu.
+function compareRoutes(l, f) {
+  const L = ends(l),
+    F = ends(f),
+    all = [];
+  for (const a of L)
+    for (const b of F) {
+      const c = compare(a, b);
+      if (c) all.push(c.less ? c : { less: l.via && f.via ? 5 : 0, why: `la un capăt al drumului (${c.why})` });
+    }
+  if (l.via && f.via && all.filter((c) => c.less === 5 && c.why.startsWith("la un capăt")).length === 2)
+    all.push({ less: 0, why: `același traseu (${route(l)})` });
+  for (const [r, R, P] of [
+    [l, L, F],
+    [f, F, L],
+  ])
+    if (r.via)
+      for (const p of P) {
+        const km = kmFromRoute(coordsNow, p, R);
+        if (km !== null && km <= ROUTE_KM) all.push({ less: 10, why: `pe traseul ${route(r)}, la ${place(p)}` });
+      }
+  return all.sort((a, b) => a.less - b.less)[0] || null;
+}
+export function match(l, f) {
+  if (l.cat !== f.cat || l.closed || f.closed || daysBetween(l.date, f.date) < 0) return null;
+  const where = l.via || f.via ? compareRoutes(l, f) : compare(l, f);
+  if (!where) return null;
   const n = daysBetween(l.date, f.date),
     near = n <= 7 ? 15 : n <= 30 ? 8 : 0,
-    // În București, un sector necunoscut se potrivește cu oricare, iar altul scade puțin scorul.
-    sectors = home && l.county === "B" && l.city !== f.city,
-    same = home && (l.city === f.city || (sectors && [l.city, f.city].includes("București"))),
-    place = (a) => {
-      const c = COUNTIES[a.county][0];
-      return c === a.city || a.county === "B" ? a.city : `${a.city}, ${c}`;
-    },
-    why = [
-      "aceeași categorie",
-      same
-        ? sectors
-          ? "București"
-          : l.city
-        : sectors
-          ? `București, sectoare diferite (${l.city.slice(-1)} / ${f.city.slice(-1)})`
-          : home
-          ? `același județ, altă localitate (${l.city} / ${f.city})`
-          : `județe apropiate (${place(l)} / ${place(f)})`,
-    ];
-  let s = 40 + near - (same ? 0 : sectors ? 5 : home ? 15 : 25);
+    why = ["aceeași categorie", where.why];
+  let s = 40 + near - where.less;
+  if (sameLine(l, f)) {
+    s += 10;
+    why.push("același număr de cursă sau aceeași firmă");
+  }
   if (l.cat === "acte") {
     if (l.title !== f.title || fold(l.ini) !== fold(f.ini)) return null;
     s += 40;
@@ -60,6 +94,7 @@ export function match(l, f) {
   why.push(
     n === 0 ? "aceeași zi" : n === 1 ? "găsit la o zi după pierdere" : `găsit la ${n} zile după pierdere`,
   );
+  s = Math.min(95, s);
   return s >= 60 ? { l, f, s, why, id: l.id + f.id } : null;
 }
 export const findMatches = (ads) => {

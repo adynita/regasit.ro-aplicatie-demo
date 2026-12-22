@@ -2,7 +2,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import { LIVE, deleteMyData, getPhoto, reportAd, setAd } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
 import { currentView, goTo, render } from "./router.js";
-import { app, emptyFilters, findAd, load, refresh, save } from "./state.js";
+import { app, emptyFilters, findAd, load, prepareRoutes, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
@@ -53,6 +53,12 @@ const ACT = {
     save();
     renderForm();
   },
+  fmode: (m) => {
+    const D = app.data.draft[app.type];
+    D.via = m ? D.via || "tren" : "";
+    save();
+    renderForm();
+  },
   fplace: (p) => {
     app.data.draft[app.type].place = p;
     save();
@@ -65,7 +71,7 @@ const ACT = {
   },
   fact: (id) => {
     const a = findAd(id);
-    app.data.draft.f = { cat: "acte", doc: a.title, ini: a.ini, county: a.county, city: a.city, date: daysAgo(0) };
+    app.data.draft.f = { cat: "acte", doc: a.title, ini: a.ini, ...(a.via ? {} : { county: a.county, city: a.city }), date: daysAgo(0) };
     save();
     goTo("gasit");
   },
@@ -157,11 +163,12 @@ document.addEventListener("input", (e) => {
   } else if (d.d) {
     app.data.draft[app.type][d.d] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save();
-    if (d.d === "county") {
-      delete app.data.draft[app.type].city;
+    if (d.d === "county" || d.d === "county2") {
+      const city = d.d.replace("county", "city");
+      delete app.data.draft[app.type][city];
       save();
       renderForm();
-      $("#p-city")?.focus();
+      $("#p-" + city)?.focus();
     } else renderFormAside();
   }
 });
@@ -237,6 +244,7 @@ function redraw() {
     scrollTo(0, y);
   }
 }
+if (!LIVE && app.data.ads.some((a) => a.via)) Promise.resolve(prepareRoutes()).then(redraw);
 if (LIVE) {
   $("#foot").textContent = "Anunțurile sunt publice. Nu trimite bani înainte să vezi obiectul.";
   if (HAS_POLICY)

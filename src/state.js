@@ -1,6 +1,7 @@
 import { LIVE, fetchAll, fetchChats } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
 import { countyOf } from "./constants.js";
+import { loadCoords } from "./localities.js";
 import { findMatches } from "./matching.js";
 
 // Starea aplicației. În modul demo stă toată în localStorage. În modul live, anunțurile și mesajele
@@ -22,12 +23,16 @@ export const save = () => {
     localStorage.setItem(KEY, JSON.stringify(LIVE ? { ...app.data, ads: undefined, chats: undefined } : app.data));
   } catch {}
 };
+// Potrivirea pe traseu are nevoie de coordonate. Le încarcă doar dacă există anunțuri „Pe drum”.
+export const prepareRoutes = () =>
+  app.data.ads.some((a) => a.via) && app.data.ads.some(isMine) ? loadCoords().catch(() => {}) : null;
 // Aduce datele de pe server. Întoarce true dacă s-a schimbat ceva.
 export async function refresh(chatsOnly) {
   const next = chatsOnly ? { ads: app.data.ads, chats: await fetchChats() } : await fetchAll();
   const changed =
     !app.loaded || JSON.stringify(next) !== JSON.stringify({ ads: app.data.ads, chats: app.data.chats });
   Object.assign(app.data, next);
+  await prepareRoutes();
   if (!chatsOnly) app.loaded = true;
   return changed;
 }
