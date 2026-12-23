@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql", "014_anunt_mutare.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -280,4 +280,15 @@ test("alerte pe județ, previzualizare și cheia captcha", async () => {
   await db.query("update ads set hidden = true where id = $1", [id]);
   assert.ok(!(await share()));
   assert.equal((await as(db, null, "select captcha_key() r"))[0].r, null);
+});
+
+test("anunțul despre mutare apare doar pe adresa veche", async () => {
+  const db = await createDb();
+  const titles = async (h) => {
+    await db.query("select set_config('request.headers', $1, false)", [h]);
+    return (await as(db, null, "select list_ads() r"))[0].r.map((a) => a.title);
+  };
+  assert.deepEqual(await titles(""), []);
+  assert.deepEqual(await titles('{"origin":"https://regasit.pages.dev"}'), []);
+  assert.deepEqual(await titles('{"origin":"https://regasit.netlify.app"}'), ["Site-ul s-a mutat la regasit.pages.dev"]);
 });
