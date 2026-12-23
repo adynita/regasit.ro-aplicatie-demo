@@ -18,7 +18,7 @@ export const policyHtml = (operator, contact) => {
         "<b>Verificarea:</b> întrebarea și răspunsul corect scrise de găsitor.",
         "<b>Mesajele</b> și raportările trimise în aplicație.",
         "<b>Contul anonim:</b> un identificator creat automat când publici, scrii sau raportezi. Nu îți cerem nume, telefon sau e-mail.",
-        "<b>Notificările</b>, doar dacă le pornești: adresa de notificare și cheile create de browserul tău.",
+        "<b>Notificările</b>, doar dacă le pornești: adresa de notificare și cheile create de browserul tău, plus județele pentru care ai cerut alerte.",
         "<b>Date tehnice:</b> adresa IP și informații despre browser, prelucrate de furnizorii noștri pentru funcționare și securitate.",
       ),
     ),
@@ -36,7 +36,7 @@ export const policyHtml = (operator, contact) => {
         "Anunțurile și fotografiile sunt publice.",
         "Mesajele le văd cei doi participanți. Administratorul are acces tehnic la ele și le poate consulta pentru moderare sau securitate.",
         "Întrebarea de verificare o vede doar cine începe o conversație, iar răspunsul corect nu îi este trimis.",
-        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat și la fiecare potrivire, administratorul primește un e-mail cu textul anunțurilor, trimis prin Resend (SUA) și primit în Gmail (Google).",
+        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului și verifică, prin Turnstile, că nu ești un program automat atunci când se creează contul anonim; pentru asta prelucrează adresa IP și date tehnice despre browser. Dacă cineva distribuie un anunț pe Facebook, WhatsApp sau în altă parte, titlul, textul și fotografia lui publică pot rămâne copiate acolo și după ștergere. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat și la fiecare potrivire, administratorul primește un e-mail cu textul anunțurilor, trimis prin Resend (SUA) și primit în Gmail (Google).",
         "Autoritățile, doar când legea ne obligă.",
       ) +
         "<p>Nu vindem datele. Furnizorii pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.</p>",
@@ -46,8 +46,8 @@ export const policyHtml = (operator, contact) => {
       ul(
         "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an. Cele mai vechi sunt șterse automat, printr-o curățare zilnică.",
         "Raportările: până la ștergerea anunțului sau a datelor tale.",
-        "Datele pentru notificări: până le oprești, apeși „Șterge toate datele mele” sau browserul le anulează.",
-        "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui. Dacă are peste 30 de zile și nu mai are anunțuri, conversații sau raportări, se șterge automat.",
+        "Datele pentru notificări și județele urmărite: până le oprești, apeși „Șterge toate datele mele” sau browserul le anulează.",
+        "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui. Dacă are peste 30 de zile și nu mai are anunțuri, conversații, raportări sau alerte active, se șterge automat.",
         "Copiile de siguranță și jurnalele tehnice: după termenele furnizorilor.",
       ),
     ),

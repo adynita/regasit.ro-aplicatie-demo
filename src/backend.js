@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { captchaToken } from "./captcha.js";
 
 // Legătura cu Supabase. Fără config.js completat, aplicația rămâne în modul demo.
 const cfg = globalThis.REGASIT_CONFIG || {};
@@ -20,9 +21,15 @@ let signingIn;
 const ensureUser = () =>
   (signingIn ??= (async () => {
     if (await signedIn()) return;
-    const { error } = await db.auth.signInAnonymously();
+    // Dacă verificarea nu merge, încercăm fără ea: serverul hotărăște dacă o cere.
+    const token = await rpc("captcha_key")
+      .then((key) => key && captchaToken(key))
+      .catch((e) => console.error("captcha", e.message));
+    const { error } = await db.auth.signInAnonymously(token ? { options: { captchaToken: token } } : undefined);
     if (error) {
       console.error(error);
+      if (error.code === "captcha_failed")
+        throw new Error("Nu am putut verifica automat că ești om. Oprește blocarea reclamelor pentru acest site sau încearcă din alt browser.");
       throw new Error("Nu am putut porni sesiunea. Încearcă din nou peste câteva minute.");
     }
   })().finally(() => (signingIn = null)));
@@ -46,6 +53,8 @@ export const sendRemote = (id, body) => write("send_message", { chat_id: id, bod
 export const pushKey = () => rpc("push_key");
 export const savePush = (sub) => write("save_push", { sub });
 export const removePush = async (url) => (await signedIn()) && rpc("remove_push", { url });
+export const myAreas = async () => ((await signedIn()) ? rpc("my_areas") : []);
+export const setArea = (code, wanted) => write("set_area", { code, wanted });
 export const isAdmin = async () => LIVE && (await signedIn()) && rpc("is_admin");
 export const adminAds = () => rpc("admin_ads");
 export const adminSet = (id, action) => rpc("admin_set", { ad_id: id, action });

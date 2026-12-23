@@ -1,7 +1,8 @@
 import "@fontsource-variable/archivo/wdth.css";
+import { loadAreas, toggleArea } from "./areas.js";
 import { LIVE, adminSet, deleteMyData, getPhoto, isAdmin, reportAd, setAd } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
-import { disablePush, enablePush, initPush } from "./push.js";
+import { disablePush, enablePush, initPush, pushState } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
 import { copyLink, shareOther, showShare } from "./share.js";
 import { app, draftKey, emptyFilters, findAd, load, photos, prepareRoutes, refresh, save } from "./state.js";
@@ -144,6 +145,18 @@ const ACT = {
     }
     render();
   },
+  area: async (c, e) => {
+    e.disabled = true;
+    try {
+      toast((await toggleArea(c)) ? "Gata. Te anunțăm la fiecare anunț nou de acolo." : "Am oprit alertele pentru acest județ.");
+    } catch (err) {
+      toast(err.message);
+      // Pașii pentru Brave și iPhone sunt acolo.
+      if (pushState === "brave" || pushState === "ios") return goTo("potriviri");
+    }
+    if (currentView() === "potriviri") render();
+    else if ($("#ch")) renderChips();
+  },
   unpush: async () => {
     await disablePush().catch((err) => toast(err.message));
     render();
@@ -177,6 +190,7 @@ const ACT = {
       await disablePush(true).catch(() => {});
       app.admin = false;
       await deleteMyData();
+      await loadAreas();
       Object.assign(app.data, { draft: {}, seen: [], read: {} });
       save();
     }, "Datele tale au fost șterse.");
@@ -320,7 +334,7 @@ if (LIVE) {
   if ($("#res")) $("#res").textContent = "Se încarcă anunțurile…";
   sync();
   const again = () => (currentView() === "admin" ? render() : redraw());
-  initPush()
+  Promise.all([initPush(), loadAreas().catch(() => {})])
     .then(again)
     .catch((e) => console.error(e));
   navigator.serviceWorker?.addEventListener("message", (e) => {

@@ -1,3 +1,4 @@
+import { areaButton } from "../areas.js";
 import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS, VIA } from "../constants.js";
 import { points, loadLocalities, loadNearby, placeKey } from "../localities.js";
 import { app, isMine, myMatches } from "../state.js";
@@ -110,6 +111,7 @@ export function renderChips() {
         : "";
   $("#ch").innerHTML =
     places +
+    (app.filters.county ? areaButton(app.filters.county) + '<span style="flex-basis:100%"></span>' : "") +
     c("t", "", "Toate") +
     c("t", "l", "Pierdute") +
     c("t", "f", "Găsite") +

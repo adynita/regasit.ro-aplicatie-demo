@@ -40,11 +40,13 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - Publicare: Cloudflare Pages construiește din `main` la fiecare push; setările sunt în README. Netlify (vechea adresă) nu se mai actualizează.
 - Notificări: triggerele din `007` și `008` cheamă prin pg_net funcția de server `supabase/functions/notify`, care refolosește `matching.js`. Pe Supabase e publicat doar un fișier care o importă din GitHub, la un commit fix: după schimbări în potrivire sau în funcție, publică din nou funcția cu noul commit. Cheile VAPID se creează singure în `push_config` și nu se pun în cod.
 - La fiecare anunț nou, modificare (`011`, cel mult unul la 10 minute pe anunț) și raportare, `notify` trimite și un e-mail prin Resend; la anunț nou sau modificat cu potriviri, încă unul cu ele (mesajele dintre utilizatori nu se trimit). E-mailurile pleacă către `push_config.admin_email`. Cheia e secretul `RESEND_API_KEY` al funcției. Fără domeniu verificat, Resend trimite doar la adresa contului Resend, deci nu poate fi folosit încă pentru utilizatori.
+- Alertele pe județ (`013`, `area_alerts`, `src/areas.js`) trimit o notificare la fiecare anunț nou din județ.
+- CAPTCHA (Turnstile, `src/captcha.js`) rulează doar la crearea contului anonim. Cheia publică e în `push_config.captcha_key`; cheia secretă și pornirea sunt în Supabase, la Auth → Attack Protection.
 - Ecranul `#admin` e pentru conturile din tabelul `admins` (adăugate manual, după codul afișat acolo).
 - Lista de cuvinte obscene e în `moderation.js` și în `private.is_rude`. Schimbă-le împreună.
 - Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.
 - `src/state.js` ține starea în `app`.
-- Fiecare anunț are link direct, `#anunt-<id>`; distribuirea e în `src/share.js`. Afișul de printat cu cod QR e la `#afis-<id>` (`src/views/poster.js`).
+- Fiecare anunț are link direct, `#anunt-<id>`; distribuirea e în `src/share.js`. În modul live linkul e `/a/<id>`: `functions/a` (Cloudflare Pages Functions) dă previzualizarea pentru Facebook și WhatsApp și duce la `#anunt-<id>`. Afișul de printat cu cod QR e la `#afis-<id>` (`src/views/poster.js`).
 - Ecranele din `src/views/` scriu HTML ca text. Orice valoare venită de la utilizator trece prin `escapeHtml`.
 - Butoanele au `data-a="acțiune"`, iar acțiunile sunt în `ACT` din `src/main.js`. Câmpurile formularului au `data-d`, filtrele `data-f`.
 - `matching.js` și `moderation.js` nu depind de pagină și au teste în `test/`. Rulează `npm test` după orice schimbare în ele.
@@ -57,5 +59,5 @@ Localitățile (`public/localitati/*.json`) sunt generate din SIRUTA (INS, CC BY
 
 ## Ce lipsește
 
-- Conturi recuperabile, e-mailuri către utilizatori și CAPTCHA.
+- Conturi recuperabile și e-mailuri către utilizatori.
 - Politica de confidențialitate (`src/views/privacy.js`) e o ciornă neverificată de un jurist. Apare pe site doar când `operator` și `contact` sunt completate în `config.js`. Actualizeaz-o când se schimbă datele păstrate.

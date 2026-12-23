@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -253,4 +253,31 @@ test("baza de date", async (t) => {
     assert.deepEqual((await db.query("select id from ads")).rows, [{ id: ad }]);
   });
   await db.close();
+});
+
+test("alerte pe județ, previzualizare și cheia captcha", async () => {
+  const db = await createDb();
+  for (const u of U) await db.query("insert into auth.users values ($1, true, now() - interval '40 days')", [u]);
+  const set = (u, c, on = true) => as(db, u, "select set_area($1, $2)", [c, on]);
+  const mine = async (u) => (await as(db, u, "select my_areas() r"))[0].r;
+  for (const c of ["IS", "B", "CT", "CJ", "SB", "SB"]) await set(U[0], c);
+  await assert.rejects(set(U[0], "TM"), /cel mult 5/);
+  await assert.rejects(set(U[1], "x'"), /nu există/);
+  await assert.rejects(set(null, "IS"), /permission denied/);
+  await set(U[0], "B", false);
+  assert.deepEqual(await mine(U[0]), ["CJ", "CT", "IS", "SB"]);
+  assert.deepEqual(await mine(U[1]), []);
+  await assert.rejects(as(db, U[1], "select * from area_alerts"), /permission denied/);
+  // curățarea păstrează contul care chiar primește alerte
+  await set(U[1], "IS");
+  await db.query("insert into push_subs values ('https://fcm.googleapis.com/x', $1, $2, $3)", [U[0], "B".repeat(87), "a".repeat(22)]);
+  await db.query("select private.cleanup()");
+  assert.deepEqual((await db.query("select id from auth.users")).rows.map((x) => x.id), [U[0]]);
+
+  const [{ id }] = await as(db, U[0], "select publish_ad($1) id", [found]);
+  const share = async () => (await as(db, null, "select share_ad($1) r", [id]))[0]?.r;
+  assert.deepEqual(Object.keys(await share()).sort(), ["city", "city2", "closed", "date", "desc", "hasPhoto", "ini", "t", "title", "via"]);
+  await db.query("update ads set hidden = true where id = $1", [id]);
+  assert.ok(!(await share()));
+  assert.equal((await as(db, null, "select captcha_key() r"))[0].r, null);
 });

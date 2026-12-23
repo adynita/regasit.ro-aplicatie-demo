@@ -203,3 +203,38 @@ test("e-mailul de potrivire către administrator", async () => {
   assert.match(matchEmail(f, [{ ...l, owner: "b" }], "").text, /aceluiași utilizator/);
   assert.equal(matchEmail(f, [{ ...l, cat: "chei" }], ""), null);
 });
+
+test("alertele pe județ", async () => {
+  const { forNewAd } = await import("../supabase/functions/notify/recipients.js");
+  const f = { ...found, id: "x", owner: "u2" };
+  const area = (user_id, county = f.county) => ({ user_id, county });
+  const r = forNewAd(f, [{ ...lost, owner: "u1" }], ["adm"], [area("u1"), area("u2"), area("adm"), area("u5"), area("u6", "CT")]);
+  assert.deepEqual(r.map((x) => [x.user, x.view]), [["u1", "potriviri"], ["u5", "anunt-x"], ["adm", "admin"]]);
+  assert.equal(r[1].title, "Găsit în jud. Iași");
+});
+
+test("previzualizarea linkului", async () => {
+  const { onRequestGet } = await import("../functions/a/[[path]].js");
+  const id = "00000000-0000-4000-8000-000000000001",
+    env = { REGASIT_CONFIG: '{"url":"https://db.exemplu","key":"k"}' },
+    old = globalThis.fetch;
+  const get = (...path) => onRequestGet({ request: new Request("https://s.ro/a/x"), params: { path }, env });
+  const ad = { t: "l", title: '"><script>x', ini: "", desc: "Text", city: "Iași", via: "", date: "2026-12-22", hasPhoto: true };
+  try {
+    globalThis.fetch = async (u) => Response.json(u.endsWith("share_ad") ? ad : "data:image/jpeg;base64,AAEC");
+    const html = await (await get(id)).text();
+    assert.ok(!html.includes("<script>x"));
+    assert.ok(html.includes(`content="https://s.ro/a/${id}/foto"`) && html.includes("Iași, 22.12.2026. Text"));
+    const photo = await get(id, "foto");
+    assert.equal(photo.headers.get("content-type"), "image/jpeg");
+    assert.equal((await photo.arrayBuffer()).byteLength, 3);
+    assert.equal((await get("altceva")).headers.get("location"), "https://s.ro/");
+    globalThis.fetch = async () => Response.json(null);
+    assert.equal((await get(id)).headers.get("location"), `https://s.ro/#anunt-${id}`);
+    assert.equal((await get(id, "foto")).status, 404);
+    globalThis.fetch = async () => new Response("", { status: 500 });
+    assert.equal((await get(id)).status, 302);
+  } finally {
+    globalThis.fetch = old;
+  }
+});

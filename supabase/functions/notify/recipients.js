@@ -1,3 +1,4 @@
+import { COUNTIES } from "../../../src/constants.js";
 import { points } from "../../../src/localities.js";
 import { match } from "../../../src/matching.js";
 
@@ -9,8 +10,9 @@ const placeOf = (a) =>
 const reportTitle = (ad) => (ad.hidden ? "Anunț ascuns după raportări" : "Anunț raportat");
 const kindOf = (a) => (a.t === "l" ? "pierdut" : "găsit");
 
-// ad: anunțul nou; others: anunțurile active cu care se poate potrivi; admins: id-urile administratorilor
-export function forNewAd(ad, others, admins) {
+// ad: anunțul nou; others: anunțurile active cu care se poate potrivi; admins: id-urile administratorilor;
+// areas: cine urmărește un județ, { user_id, county }. Fiecare om primește o singură notificare.
+export function forNewAd(ad, others, admins, areas = []) {
   const out = new Map();
   for (const o of others) {
     if (o.t === ad.t || o.owner === ad.owner || o.hidden || o.closed) continue;
@@ -23,6 +25,16 @@ export function forNewAd(ad, others, admins) {
         view: "potriviri",
         tag: "potrivire",
       });
+  }
+  for (const { user_id: user, county } of areas) {
+    if (user === ad.owner || out.has(user) || admins.includes(user) || !points(ad).some((p) => p.county === county)) continue;
+    out.set(user, {
+      user,
+      title: `${ad.t === "l" ? "Pierdut" : "Găsit"} în ${county === "B" ? "București" : "jud. " + (COUNTIES[county]?.[0] || county)}`,
+      body: `${ad.title}, ${placeOf(ad)}`,
+      view: "anunt-" + ad.id,
+      tag: "zona-" + ad.id,
+    });
   }
   return [
     ...out.values(),

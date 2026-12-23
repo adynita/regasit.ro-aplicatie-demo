@@ -1,9 +1,10 @@
+import { LIVE } from "./backend.js";
 import { points } from "./localities.js";
 import { findAd } from "./state.js";
 import { $, escapeHtml, toast } from "./utils.js";
 
-// Adresa directă a unui anunț și textul care o însoțește.
-export const adLink = (id) => `${location.origin}${location.pathname}#anunt-${id}`;
+// Adresa directă a unui anunț și textul care o însoțește. /a/<id> (functions/a) dă și previzualizarea pentru rețele sociale.
+export const adLink = (id) => (LIVE ? `${location.origin}/a/${id}` : `${location.origin}${location.pathname}#anunt-${id}`);
 export const shareText = (a) =>
   `${a.t === "l" ? "Pierdut" : "Găsit"}: ${a.title}${a.ini ? ", " + a.ini : ""} (${points(a)
     .map((p) => p.city)

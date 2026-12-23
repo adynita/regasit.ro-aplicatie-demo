@@ -767,6 +767,15 @@ footer {
   align-items: center;
 }
 
+/* Verificarea Turnstile, vizibilă doar când cere ceva. */
+.captcha {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 100;
+}
+
 /* Afișul de printat: mereu pe alb, încape pe o pagină A4. */
 .poster {
   color-scheme: light;

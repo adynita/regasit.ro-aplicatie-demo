@@ -1,7 +1,7 @@
 // Funcția de server „notify”: primește de la baza de date (private.notify) ce s-a întâmplat și trimite notificările.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { loadCoords } from "../../../src/localities.js";
+import { loadCoords, points } from "../../../src/localities.js";
 import { adminEmail, forMessage, forNewAd, forReport, matchEmail } from "./recipients.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
@@ -24,7 +24,9 @@ async function recipients(kind, id, site) {
   }
   const ad = await get(db.from("ads").select(COLS).eq("id", id).single());
   if (kind === "report") return forReport(ad, admins);
-  return forNewAd(ad, await candidates(ad, site), admins);
+  const counties = [...new Set(points(ad).map((p) => p.county))];
+  const areas = await get(db.from("area_alerts").select("user_id,county").in("county", counties));
+  return forNewAd(ad, await candidates(ad, site), admins, areas);
 }
 
 // Anunțurile active cu care se poate potrivi. Încarcă și coordonatele, dacă vreunul e „Pe drum”.
@@ -94,9 +96,11 @@ Deno.serve(async (req) => {
     const email = kind === "msg" ? undefined : await emailAdmin(kind, id, cfg);
     webpush.setVapidDetails(cfg.site, vapid.publicKey, vapid.privateKey);
     const list = await recipients(kind, id, cfg.site);
-    const subs = list.length
-      ? await get(db.from("push_subs").select("*").in("user_id", [...new Set(list.map((x) => x.user))]))
-      : [];
+    // Pe rând, câte 100 de persoane: lista ajunge în adresa cererii, care are lungime limitată.
+    const users = [...new Set(list.map((x) => x.user))],
+      subs = [];
+    for (let i = 0; i < users.length; i += 100)
+      subs.push(...(await get(db.from("push_subs").select("*").in("user_id", users.slice(i, i + 100)))));
     const result = { recipients: list.length, sent: 0, gone: 0, failed: 0, email };
     await Promise.all(
       list.flatMap(({ user, ...n }) =>
