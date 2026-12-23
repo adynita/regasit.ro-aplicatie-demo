@@ -3,6 +3,7 @@ import { LIVE, adminSet, deleteMyData, getPhoto, isAdmin, reportAd, setAd } from
 import { createDemoData } from "./demo-data.js";
 import { disablePush, enablePush, initPush } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
+import { copyLink, shareOther, showShare } from "./share.js";
 import { app, draftKey, emptyFilters, findAd, load, photos, prepareRoutes, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
 import { renderAdmin, showAdminCode } from "./views/admin.js";
@@ -50,6 +51,9 @@ const ACT = {
     renderAds();
   },
   edit: editAd,
+  share: showShare,
+  copylink: copyLink,
+  shareother: shareOther,
   fcat: (c) => {
     app.data.draft[draftKey()].cat = c;
     if (c === "acte") delete app.data.draft[draftKey()].photo;
@@ -249,6 +253,13 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.id === "fm") publishDraft();
   else if (e.target.id === "cf") sendMessage($("#c-in").value);
+});
+// După închiderea unui anunț deschis din link, scoate-l din adresă, ca să nu se redeschidă.
+$("#dlg").addEventListener("close", () => {
+  if (!$("#dlg").open && currentView().startsWith("anunt-")) {
+    history.replaceState(null, "", location.pathname);
+    render();
+  }
 });
 load();
 render();

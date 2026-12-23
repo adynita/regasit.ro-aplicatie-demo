@@ -1,5 +1,7 @@
+import { LIVE } from "./backend.js";
 import { app, findAd, myMatches, unreadChats } from "./state.js";
-import { $ } from "./utils.js";
+import { $, toast } from "./utils.js";
+import { openAd } from "./views/ad-dialog.js";
 import { renderAdmin } from "./views/admin.js";
 import { renderAds } from "./views/ads.js";
 import { renderChat } from "./views/chat.js";
@@ -14,6 +16,14 @@ export const currentView = () => location.hash.slice(1) || "anunturi",
     if (currentView() === h) render();
     else location.hash = h;
   };
+// Link direct spre un anunț: #anunt-<id>. În modul live, anunțurile pot sosi după prima afișare.
+function openLinked(id) {
+  if (findAd(id)) openAd(id);
+  else if (!LIVE || app.loaded) {
+    history.replaceState(null, "", location.pathname);
+    toast("Anunțul nu mai există.");
+  }
+}
 export function render() {
   const v = currentView();
   $("#hero").innerHTML = "";
@@ -31,7 +41,10 @@ export function render() {
   } else if (v === "pierdut" || v === "gasit") {
     app.type = v === "gasit" ? "f" : "l";
     renderForm();
-  } else renderAds();
+  } else {
+    renderAds();
+    if (v.startsWith("anunt-")) openLinked(v.slice(6));
+  }
   const n = myMatches().filter((m) => !app.data.seen.includes(m.id)).length;
   $("#nav").innerHTML = [
     ["anunturi", "Anunțuri"],
@@ -42,7 +55,7 @@ export function render() {
   ]
     .map(
       ([h, t, n]) =>
-        `<a href="#${h}"${v === h ? ' aria-current="page"' : ""}>${t}${n ? `<span class="n">${n}</span>` : ""}</a>`,
+        `<a href="#${h}"${(v.startsWith("anunt-") ? "anunturi" : v) === h ? ' aria-current="page"' : ""}>${t}${n ? `<span class="n">${n}</span>` : ""}</a>`,
     )
     .join("");
 }

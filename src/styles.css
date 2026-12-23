@@ -615,6 +615,13 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 8px;
 }
+#share:empty {
+  display: none;
+}
+#share .link {
+  flex-basis: 100%;
+  font-size: 14px;
+}
 .note {
   background: var(--soft);
   border-radius: 8px;
