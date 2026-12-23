@@ -7,6 +7,7 @@ import { renderAds } from "./views/ads.js";
 import { renderChat } from "./views/chat.js";
 import { renderForm } from "./views/form.js";
 import { renderMatches } from "./views/matches.js";
+import { renderPoster } from "./views/poster.js";
 import { HAS_POLICY, renderPrivacy } from "./views/privacy.js";
 import { renderRules } from "./views/rules.js";
 
@@ -31,6 +32,7 @@ export function render() {
   app.editing = false;
   if (v === "potriviri") renderMatches();
   else if (v === "mesaje") renderChat();
+  else if (v.startsWith("afis-")) renderPoster(v.slice(5));
   else if (v === "reguli") renderRules();
   else if (v === "admin") renderAdmin();
   else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();

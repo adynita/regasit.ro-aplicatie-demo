@@ -44,7 +44,7 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - Lista de cuvinte obscene e în `moderation.js` și în `private.is_rude`. Schimbă-le împreună.
 - Utilizatorii au conturi anonime Supabase. Răspunsul de verificare stă în `ad_answers` și nu ajunge în browser.
 - `src/state.js` ține starea în `app`.
-- Fiecare anunț are link direct, `#anunt-<id>`; distribuirea e în `src/share.js`.
+- Fiecare anunț are link direct, `#anunt-<id>`; distribuirea e în `src/share.js`. Afișul de printat cu cod QR e la `#afis-<id>` (`src/views/poster.js`).
 - Ecranele din `src/views/` scriu HTML ca text. Orice valoare venită de la utilizator trece prin `escapeHtml`.
 - Butoanele au `data-a="acțiune"`, iar acțiunile sunt în `ACT` din `src/main.js`. Câmpurile formularului au `data-d`, filtrele `data-f`.
 - `matching.js` și `moderation.js` nu depind de pagină și au teste în `test/`. Rulează `npm test` după orice schimbare în ele.

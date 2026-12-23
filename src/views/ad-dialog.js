@@ -38,7 +38,7 @@ export function openAd(id) {
         : `<button class="b k" data-a="chat" data-id="${id}">${f ? "Cred că e al meu" : "Cred că l-am găsit"}</button>`) +
       `<button class="lnk" data-a="rep">${a.rep ? "Raportat" : "Raportează"}</button>`;
   $("#dlg").innerHTML =
-    `<div class="dt">${picture(a)}<div>${tag(a)}<h2>${name(a)}</h2><p class="mut">${where(a)}<br>${CATEGORIES[a.cat]} · ${isMine(a) ? "Publicat de tine" : "Publicat de " + escapeHtml(a.by)}</p>${a.desc ? `<p>${escapeHtml(a.desc)}</p>` : ""}${info}<div class="act">${act}${a.closed ? "" : `<button class="b" data-a="share" data-id="${id}">Distribuie</button>`}</div><div id="share" class="act"></div><div><button class="b" data-a="x">Închide</button></div></div></div>`;
+    `<div class="dt">${picture(a)}<div>${tag(a)}<h2>${name(a)}</h2><p class="mut">${where(a)}<br>${CATEGORIES[a.cat]} · ${isMine(a) ? "Publicat de tine" : "Publicat de " + escapeHtml(a.by)}</p>${a.desc ? `<p>${escapeHtml(a.desc)}</p>` : ""}${info}<div class="act">${act}${a.closed ? "" : `<button class="b" data-a="share" data-id="${id}">Distribuie</button><button class="b" data-a="poster" data-id="${id}">Afiș</button>`}</div><div id="share" class="act"></div><div><button class="b" data-a="x">Închide</button></div></div></div>`;
   $("#dlg").dataset.id = id;
   if (!$("#dlg").open) $("#dlg").showModal();
 }

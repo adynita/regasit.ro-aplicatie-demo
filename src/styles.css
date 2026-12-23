@@ -766,3 +766,82 @@ footer {
   margin-top: 10px;
   align-items: center;
 }
+
+/* Afișul de printat: mereu pe alb, încape pe o pagină A4. */
+.poster {
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+  max-width: 640px;
+  margin: 16px auto 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.poster .ph {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.poster .ph-l {
+  color: var(--lost);
+}
+.poster .ph-f {
+  color: var(--found);
+}
+.poster h2 {
+  margin: 8px 0 12px;
+}
+.poster .pic {
+  max-width: 400px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.poster .loc {
+  font-weight: 700;
+}
+.poster .scan {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+}
+.poster .scan svg {
+  width: 160px;
+  height: 160px;
+  flex: none;
+}
+.poster .url,
+.poster .small {
+  font-size: 13px;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  :root {
+    color-scheme: light;
+  }
+  .top,
+  footer,
+  #toast,
+  .noprint {
+    display: none !important;
+  }
+  .poster {
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .poster .pic {
+    max-height: 75mm;
+  }
+}

@@ -52,6 +52,8 @@ const ACT = {
   },
   edit: editAd,
   share: showShare,
+  poster: (id) => goTo("afis-" + id),
+  print: () => print(),
   copylink: copyLink,
   shareother: shareOther,
   fcat: (c) => {
