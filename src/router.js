@@ -1,6 +1,7 @@
 import { LIVE } from "./backend.js";
 import { app, findAd, myMatches, unreadChats } from "./state.js";
 import { $, toast } from "./utils.js";
+import { renderAccount } from "./views/account.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAdmin } from "./views/admin.js";
 import { renderAds } from "./views/ads.js";
@@ -35,6 +36,7 @@ export function render() {
   else if (v.startsWith("afis-")) renderPoster(v.slice(5));
   else if (v === "reguli") renderRules();
   else if (v === "admin") renderAdmin();
+  else if (v === "cont" && app.emailLogin) renderAccount();
   else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();
   else if (v === "editare" && app.data.draft.edit) {
     app.editing = true;
@@ -53,6 +55,7 @@ export function render() {
     ["potriviri", "Potriviri", n],
     ["mesaje", "Mesaje", unreadChats()],
     ["reguli", "Reguli"],
+    ...(app.emailLogin ? [["cont", "Cont"]] : []),
     ...(app.admin ? [["admin", "Admin"]] : []),
   ]
     .map(

@@ -17,7 +17,8 @@ export const policyHtml = (operator, contact) => {
         "<b>La acte:</b> doar tipul actului, inițialele titularului, județul, localitatea, zona, data, detaliile despre loc și unde se predă. Fotografiile sunt oprite.",
         "<b>Verificarea:</b> întrebarea și răspunsul corect scrise de găsitor.",
         "<b>Mesajele</b> și raportările trimise în aplicație.",
-        "<b>Contul anonim:</b> un identificator creat automat când publici, scrii sau raportezi. Nu îți cerem nume, telefon sau e-mail.",
+        "<b>Contul anonim:</b> un identificator creat automat când publici, scrii sau raportezi. Nu îți cerem nume sau telefon.",
+        "<b>Adresa de e-mail</b>, doar dacă alegi să îți păstrezi contul ca să îl poți recupera. Nu apare pe site.",
         "<b>Notificările</b>, doar dacă le pornești: adresa de notificare și cheile create de browserul tău, plus județele pentru care ai cerut alerte.",
         "<b>Date tehnice:</b> adresa IP și informații despre browser, prelucrate de furnizorii noștri pentru funcționare și securitate.",
       ),
@@ -25,7 +26,7 @@ export const policyHtml = (operator, contact) => {
     s(
       "De ce și în ce temei",
       ul(
-        "Ca să publicăm anunțul, să căutăm potriviri și să transmitem mesajele: furnizarea serviciului cerut de tine (art. 6 alin. 1 lit. b GDPR).",
+        "Ca să publicăm anunțul, să ai contul cu e-mail dacă îl ceri, să căutăm potriviri și să transmitem mesajele: furnizarea serviciului cerut de tine (art. 6 alin. 1 lit. b GDPR).",
         "Ca să prevenim abuzurile, să moderăm și să protejăm site-ul: interesul legitim (art. 6 alin. 1 lit. f GDPR).",
         "Ca inițialele de pe un act găsit să ajute titularul să îl recupereze: interesul legitim al titularului (art. 6 alin. 1 lit. f GDPR).",
       ) + "<p>Potrivirile sunt calculate automat și sunt doar sugestii. Nu luăm decizii cu efecte juridice asupra ta.</p>",
@@ -36,7 +37,7 @@ export const policyHtml = (operator, contact) => {
         "Anunțurile și fotografiile sunt publice.",
         "Mesajele le văd cei doi participanți. Administratorul are acces tehnic la ele și le poate consulta pentru moderare sau securitate.",
         "Întrebarea de verificare o vede doar cine începe o conversație, iar răspunsul corect nu îi este trimis.",
-        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului și verifică, prin Turnstile, că nu ești un program automat atunci când se creează contul anonim; pentru asta prelucrează adresa IP și date tehnice despre browser. Dacă cineva distribuie un anunț pe Facebook, WhatsApp sau în altă parte, titlul, textul și fotografia lui publică pot rămâne copiate acolo și după ștergere. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat și la fiecare potrivire, administratorul primește un e-mail cu textul anunțurilor, trimis prin Resend (SUA) și primit în Gmail (Google).",
+        "Supabase găzduiește baza de date, în Uniunea Europeană (Paris). Cloudflare găzduiește paginile site-ului și verifică, prin Turnstile, că nu ești un program automat atunci când se creează contul anonim; pentru asta prelucrează adresa IP și date tehnice despre browser. Dacă cineva distribuie un anunț pe Facebook, WhatsApp sau în altă parte, titlul, textul și fotografia lui publică pot rămâne copiate acolo și după ștergere. Dacă pornești notificările, ele trec criptate prin serviciul browserului tău (Google, Mozilla, Apple sau Microsoft). La fiecare anunț nou, modificat sau raportat și la fiecare potrivire, administratorul primește un e-mail cu textul anunțurilor, trimis prin Resend (SUA) și primit în Gmail (Google). Dacă faci cont cu e-mail, codurile de intrare îți sunt trimise tot prin Resend.",
         "Autoritățile, doar când legea ne obligă.",
       ) +
         "<p>Nu vindem datele. Furnizorii pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.</p>",
@@ -47,19 +48,20 @@ export const policyHtml = (operator, contact) => {
         "Anunțul și conversațiile lui: până le ștergi, dar cel mult un an. Cele mai vechi sunt șterse automat, printr-o curățare zilnică.",
         "Raportările: până la ștergerea anunțului sau a datelor tale.",
         "Datele pentru notificări și județele urmărite: până le oprești, apeși „Șterge toate datele mele” sau browserul le anulează.",
+        "Adresa de e-mail: până apeși „Șterge toate datele mele” sau ne ceri ștergerea ei.",
         "Identificatorul anonim: până apeși „Șterge toate datele mele” sau ne ceri ștergerea lui. Dacă are peste 30 de zile și nu mai are anunțuri, conversații, raportări sau alerte active, se șterge automat.",
         "Copiile de siguranță și jurnalele tehnice: după termenele furnizorilor.",
       ),
     ),
     s(
       "Ce păstrează browserul",
-      "<p>Folosim doar memoria locală a browserului, pentru contul anonim, ciorne și ce ai citit deja. Este necesară pentru funcționare. Nu folosim reclame sau instrumente de analiză a vizitatorilor.</p>",
+      "<p>Folosim doar memoria locală a browserului, pentru cont, ciorne și ce ai citit deja. Este necesară pentru funcționare. Nu folosim reclame sau instrumente de analiză a vizitatorilor.</p>",
     ),
     s(
       "Drepturile tale",
       ul(
         "Poți cere accesul la date, corectarea, ștergerea, restricționarea sau portabilitatea lor și te poți opune prelucrării.",
-        `Îți poți șterge anunțurile, conversațiile începute de tine, raportările și identificatorul anonim din <a href="#reguli">Reguli</a>, cu „Șterge toate datele mele”.`,
+        `Îți poți șterge anunțurile, conversațiile începute de tine, raportările, identificatorul anonim și adresa de e-mail din <a href="#reguli">Reguli</a>, cu „Șterge toate datele mele”.`,
         "Dacă un anunț conține date despre tine, îl poți raporta sau ne poți scrie, chiar dacă nu l-ai publicat tu.",
         "Răspundem în cel mult o lună. Fiindcă nu îți știm numele, îți putem cere detalii ca să găsim anunțul.",
         `Poți depune plângere la ANSPDCP, <a href="https://www.dataprotection.ro">dataprotection.ro</a>.`,

@@ -1,18 +1,22 @@
 import "@fontsource-variable/archivo/wdth.css";
 import { loadAreas, toggleArea } from "./areas.js";
-import { LIVE, adminSet, deleteMyData, getPhoto, isAdmin, reportAd, setAd } from "./backend.js";
+import { LIVE, adminSet, deleteMyData, emailLogin, getPhoto, isAdmin, reportAd, setAd, signOut } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
 import { disablePush, enablePush, initPush, pushState } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
 import { copyLink, shareOther, showShare } from "./share.js";
 import { app, draftKey, emptyFilters, findAd, load, photos, prepareRoutes, refresh, save } from "./state.js";
 import { $, daysAgo, toast } from "./utils.js";
+import { otherEmail, submitAccount } from "./views/account.js";
 import { renderAdmin, showAdminCode } from "./views/admin.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
 import { editAd, publishDraft, renderForm, renderFormAside } from "./views/form.js";
 import { HAS_POLICY } from "./views/privacy.js";
+
+// Fiecare adresă are memoria ei în browser, deci „www” ar însemna alt cont pentru același om.
+if (location.hostname === "www.regasit.ro") location.replace("https://regasit.ro" + location.pathname + location.search + location.hash);
 
 addEventListener("hashchange", () => {
   render();
@@ -161,6 +165,13 @@ const ACT = {
     await disablePush().catch((err) => toast(err.message));
     render();
   },
+  otheremail: otherEmail,
+  signout: async () => {
+    // Altfel, notificările contului ar continua să vină pe acest dispozitiv.
+    await disablePush(true).catch(() => {});
+    await signOut();
+    location.reload();
+  },
   admincode: () => showAdminCode().catch((err) => toast(err.message)),
   admin: async (id, e) => {
     const action = e.dataset.do;
@@ -269,6 +280,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.id === "fm") publishDraft();
   else if (e.target.id === "cf") sendMessage($("#c-in").value);
+  else if (e.target.id.startsWith("acc-")) submitAccount(e.target);
 });
 // După închiderea unui anunț deschis din link, scoate-l din adresă, ca să nu se redeschidă.
 $("#dlg").addEventListener("close", () => {
@@ -310,7 +322,7 @@ async function sync(chatsOnly) {
 function redraw() {
   const v = currentView(),
     typing = document.activeElement?.matches("input, select, textarea");
-  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "editare" || v === "reguli" || v === "admin" || v === "confidentialitate") return;
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "editare" || v === "reguli" || v === "admin" || v === "cont" || v === "confidentialitate") return;
   if (v === "mesaje") {
     const d = $("#c-in")?.value || "";
     render();
@@ -340,6 +352,13 @@ if (LIVE) {
   navigator.serviceWorker?.addEventListener("message", (e) => {
     sync().then(() => goTo(e.data.view));
   });
+  emailLogin()
+    .then((yes) => {
+      app.emailLogin = yes;
+      // Și pe ecranul #cont deschis direct din link.
+      if (yes) currentView() === "cont" ? render() : again();
+    })
+    .catch(() => {});
   isAdmin()
     .then((yes) => {
       app.admin = yes;

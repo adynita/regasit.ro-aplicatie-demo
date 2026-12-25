@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { checkCode, sendCode } from "./account.js";
 import { captchaToken } from "./captcha.js";
 
 // Legătura cu Supabase. Fără config.js completat, aplicația rămâne în modul demo.
@@ -17,14 +18,16 @@ async function rpc(name, args) {
 }
 const signedIn = async () => !!(await db.auth.getSession()).data.session;
 let signingIn;
+// Dacă verificarea nu merge, încercăm fără ea: serverul hotărăște dacă o cere.
+const captcha = () =>
+  rpc("captcha_key")
+    .then((key) => (key ? captchaToken(key) : undefined))
+    .catch((e) => void console.error("captcha", e.message));
 // Contul anonim se creează abia la prima acțiune, nu la simpla vizită.
 const ensureUser = () =>
   (signingIn ??= (async () => {
     if (await signedIn()) return;
-    // Dacă verificarea nu merge, încercăm fără ea: serverul hotărăște dacă o cere.
-    const token = await rpc("captcha_key")
-      .then((key) => key && captchaToken(key))
-      .catch((e) => console.error("captcha", e.message));
+    const token = await captcha();
     const { error } = await db.auth.signInAnonymously(token ? { options: { captchaToken: token } } : undefined);
     if (error) {
       console.error(error);
@@ -69,3 +72,8 @@ export const deleteMyData = async () => {
   // Contul nu mai există pe server; uităm și sesiunea. Următoarea acțiune creează alt cont.
   await db.auth.signOut({ scope: "local" });
 };
+export const emailLogin = async () => LIVE && rpc("email_login");
+export const myEmail = async () => (LIVE && (await db.auth.getSession()).data.session?.user.email) || "";
+export const requestCode = (email) => sendCode(db.auth, email, { ensureUser, captcha });
+export const confirmCode = (email, token, type) => checkCode(db.auth, email, token, type);
+export const signOut = () => db.auth.signOut({ scope: "local" });

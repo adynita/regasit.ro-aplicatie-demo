@@ -12,7 +12,7 @@ export async function createDb() {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql", "014_anunt_mutare.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql", "014_anunt_mutare.sql", "015_cont_email.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -133,8 +133,10 @@ test("baza de date", async (t) => {
     assert.equal((await db.query("select count(*)::int n from messages")).rows[0].n, 0);
     const left = (await db.query("select id from auth.users order by id")).rows.map((r) => r.id);
     assert.deepEqual(left, U.slice(1));
-    await db.query("update auth.users set is_anonymous = false where id = $1", [U[4]]);
-    await as(db, U[4], "select delete_my_data()");
+    // Contul cu e-mail se șterge și el (015).
+    const mail = "00000000-0000-4000-8000-000000000008";
+    await db.query("insert into auth.users (id, is_anonymous) values ($1, false)", [mail]);
+    await as(db, mail, "select delete_my_data()");
     assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 4);
   });
   await t.test("cuvinte obscene, la fel în browser și pe server", async () => {
@@ -292,4 +294,13 @@ test("anunțul despre mutare apare doar pe adresa veche", async () => {
   assert.deepEqual(await titles('{"origin":"https://regasit.pages.dev"}'), []);
   assert.deepEqual(await titles('{"origin":"https://regasit.ro"}'), []);
   assert.deepEqual(await titles('{"origin":"https://regasit.netlify.app"}'), ["Site-ul s-a mutat la regasit.ro"]);
+});
+
+test("contul cu e-mail: comutator și ștergere completă", async () => {
+  const db = await createDb(),
+    u = "00000000-0000-4000-8000-000000000009";
+  await db.query("insert into auth.users (id, is_anonymous) values ($1, false)", [u]);
+  assert.equal((await as(db, null, "select email_login() r"))[0].r, false);
+  await as(db, u, "select delete_my_data()");
+  assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 0);
 });
