@@ -1,0 +1,6 @@
+# Regulă de acces pentru roboți, nu garanție că o pagină nu apare în Google.
+# Paginile /a/ rămân accesibile: au „noindex”, pe care Google îl vede doar dacă le poate citi.
+User-agent: *
+Allow: /
+
+Sitemap: https://regasit.ro/sitemap.xml

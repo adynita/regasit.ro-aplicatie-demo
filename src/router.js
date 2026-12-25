@@ -4,7 +4,7 @@ import { $, toast } from "./utils.js";
 import { renderAccount } from "./views/account.js";
 import { openAd } from "./views/ad-dialog.js";
 import { renderAdmin } from "./views/admin.js";
-import { renderAds } from "./views/ads.js";
+import { renderAds, renderPublish } from "./views/ads.js";
 import { renderChat } from "./views/chat.js";
 import { renderForm } from "./views/form.js";
 import { renderMatches } from "./views/matches.js";
@@ -36,7 +36,8 @@ export function render() {
   else if (v.startsWith("afis-")) renderPoster(v.slice(5));
   else if (v === "reguli") renderRules();
   else if (v === "admin") renderAdmin();
-  else if (v === "cont" && app.emailLogin) renderAccount();
+  else if (v === "cont") renderAccount();
+  else if (v === "publica") renderPublish();
   else if (v === "confidentialitate" && HAS_POLICY) renderPrivacy();
   else if (v === "editare" && app.data.draft.edit) {
     app.editing = true;
@@ -52,15 +53,15 @@ export function render() {
   const n = myMatches().filter((m) => !app.data.seen.includes(m.id)).length;
   $("#nav").innerHTML = [
     ["anunturi", "Anunțuri"],
+    ["publica", "Publică"],
     ["potriviri", "Potriviri", n],
     ["mesaje", "Mesaje", unreadChats()],
-    ["reguli", "Reguli"],
-    ...(app.emailLogin ? [["cont", "Cont"]] : []),
+    ["cont", "<span>Cont<i>ul meu</i></span>"], // pe telefon rămâne „Cont”
     ...(app.admin ? [["admin", "Admin"]] : []),
   ]
     .map(
       ([h, t, n]) =>
-        `<a href="#${h}"${(v.startsWith("anunt-") ? "anunturi" : v) === h ? ' aria-current="page"' : ""}>${t}${n ? `<span class="n">${n}</span>` : ""}</a>`,
+        `<a href="#${h}"${(v.startsWith("anunt-") ? "anunturi" : v === "pierdut" || v === "gasit" ? "publica" : v) === h ? ' aria-current="page"' : ""}>${t}${n ? `<span class="n">${n}</span>` : ""}</a>`,
     )
     .join("");
 }

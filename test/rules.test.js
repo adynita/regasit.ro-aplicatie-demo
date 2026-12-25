@@ -261,3 +261,28 @@ test("politica de confidențialitate", async () => {
   for (const t of ["section", "table", "tr", "ul", "li", "a", "p", "b"])
     assert.equal(h.match(new RegExp(`<${t}[ >]`, "g")).length, h.match(new RegExp(`</${t}>`, "g")).length, t);
 });
+
+test("exemplele se numără separat, iar ceasul are desenul lui", async () => {
+  globalThis.window ??= {};
+  const { adCount } = await import("../src/views/ads.js");
+  const { artOf } = await import("../src/art.js");
+  const ex = { demo: true },
+    real = { demo: false };
+  assert.equal(adCount([]), "0 anunțuri");
+  assert.equal(adCount([ex, ex]), "2 exemple");
+  assert.equal(adCount([real, ex]), "1 anunț · 1 exemplu");
+  assert.equal(adCount([real, real]), "2 anunțuri");
+  for (const title of ["Ceas", "ceas smart Samsung", "Ceasul bunicului", "Smartwatch"]) assert.equal(artOf({ pic: "phone", title }), "watch");
+  for (const title of ["telefon Samsung S24", "Succeasă", "Tabletă"]) assert.equal(artOf({ pic: "phone", title }), "phone");
+  // desenul ceasului nu ajunge niciodată în baza de date, care nu îl acceptă
+  assert.doesNotMatch(readFileSync(new URL("../src/views/form.js", import.meta.url), "utf8"), /artOf|"watch"/);
+});
+
+test("robots.txt și sitemap.xml nu schimbă indexarea anunțurilor", () => {
+  const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const locs = [...read("../public/sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, ["https://regasit.ro/"]);
+  // Blocarea paginilor /a/ ar ascunde de Google chiar „noindex”-ul lor.
+  assert.doesNotMatch(read("../public/robots.txt"), /^Disallow/m);
+  assert.match(read("../functions/a/[[path]].js"), /<meta name="robots" content="noindex">/);
+});

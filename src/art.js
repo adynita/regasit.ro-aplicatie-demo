@@ -1,4 +1,4 @@
-import { escapeHtml } from "./utils.js";
+import { escapeHtml, fold } from "./utils.js";
 
 export const PAPER = {
   acte: "#cfe0f7",
@@ -17,6 +17,8 @@ export const ART = {
     `<path d="M116 170v-22a84 84 0 01168 0v22" fill="none" stroke="${c}" stroke-width="20"/><path d="M132 118a72 72 0 01136 0" fill="none" stroke="#fff4" stroke-width="5"/><rect x="92" y="150" width="50" height="92" rx="24" fill="${c}"/><rect x="258" y="150" width="50" height="92" rx="24" fill="${c}"/><rect x="132" y="156" width="22" height="80" rx="11" fill="#7d7788"/><rect x="246" y="156" width="22" height="80" rx="11" fill="#7d7788"/><path d="M102 176v40M298 176v40" stroke="#fff5" stroke-width="4" stroke-linecap="round"/>`,
   phone: (c) =>
     `<g transform="rotate(-10 200 150)"><rect x="138" y="36" width="124" height="232" rx="22" fill="${c}"/><rect x="148" y="46" width="104" height="212" rx="13" fill="#1f1a2b"/><path d="M148 190l104-70v125q0 13-13 13h-78q-13 0-13-13z" fill="#4a3a78"/><circle cx="200" cy="60" r="5" fill="#000"/><text x="200" y="112" text-anchor="middle" font-size="32" font-weight="700" fill="#fff" font-family="Arial">12:40</text><path d="M252 46l-20 22 6 14-24 18M238 82l14 8" fill="none" stroke="#fffb" stroke-width="2"/></g>`,
+  watch: (c) =>
+    `<path d="M166 34h68l10 62h-88zM156 204h88l-10 62h-68z" fill="${c}"/><path d="M200 44v40M200 216v40" stroke="#fff4" stroke-width="4" stroke-dasharray="6 7"/><rect x="268" y="138" width="14" height="26" rx="5" fill="#8b8f99"/><circle cx="200" cy="150" r="72" fill="#8b8f99"/><circle cx="200" cy="150" r="60" fill="#fff"/><path d="M200 98v10M200 192v10M148 150h10M242 150h10" stroke="#241018" stroke-width="5" stroke-linecap="round"/><path d="M200 150v-34M200 150l26 16" fill="none" stroke="#241018" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="150" r="6" fill="#c8102e"/>`,
   key: (c) =>
     `<circle cx="164" cy="98" r="40" fill="none" stroke="#8b8f99" stroke-width="8"/><g transform="rotate(28 164 134)"><circle cx="164" cy="158" r="26" fill="#d5a021"/><circle cx="164" cy="150" r="8" fill="#ffe680"/><path d="M155 180h18v82l-9 10-9-10zM173 206h12v12h-12zM173 228h16v12h-16z" fill="#d5a021"/><path d="M160 184v76" stroke="#8d6508" stroke-width="3"/></g><g transform="rotate(-8 180 134)"><circle cx="180" cy="160" r="26" fill="#aeb4bf"/><circle cx="180" cy="152" r="8" fill="#ffe680"/><path d="M171 182h18v78l-9 10-9-10zM189 212h14v12h-14z" fill="#aeb4bf"/></g><path d="M200 112l42 28" stroke="#8b8f99" stroke-width="6"/><rect x="232" y="124" width="54" height="86" rx="16" fill="${c}" transform="rotate(-28 259 167)"/><rect x="240" y="132" width="38" height="70" rx="10" fill="none" stroke="#fff7" stroke-width="2.5" stroke-dasharray="6 5" transform="rotate(-28 259 167)"/>`,
   wallet: (c) =>
@@ -32,12 +34,15 @@ export const ART = {
   box: (c) =>
     `<path d="M100 122l100-44 100 44v104l-100 44-100-44z" fill="${c}"/><path d="M200 166l100-44v104l-100 44z" fill="#0003"/><path d="M100 122l100-44 100 44-100 44z" fill="#fff5"/>`,
 };
+// Ceasul se alege doar la afișare: baza de date acceptă o listă fixă de desene, fără el.
+export const artOf = (a) =>
+  ["phone", "box"].includes(a.pic) && /\bceas(ul|uri)?\b|smartwatch/.test(fold(a.title)) ? "watch" : a.pic;
 export const picture = (a) =>
   a.hasPhoto
     ? `<img class="pic" data-photo="${escapeHtml(a.id)}" alt="Fotografie: ${escapeHtml(a.title)}" style="background:${PAPER[a.cat]}">`
     : a.photo
     ? `<img class="pic" src="${escapeHtml(a.photo)}" alt="Fotografie: ${escapeHtml(a.title)}">`
-    : `<svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustrație: ${escapeHtml(a.title)}"><path d="M0 0h400v300H0z" fill="${PAPER[a.cat]}"/><ellipse cx="200" cy="264" rx="130" ry="11" fill="#24101a22"/>${(ART[a.pic] || ART.box)(escapeHtml(a.col))}</svg>`;
+    : `<svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustrație: ${escapeHtml(a.title)}"><path d="M0 0h400v300H0z" fill="${PAPER[a.cat]}"/><ellipse cx="200" cy="264" rx="130" ry="11" fill="#24101a22"/>${(ART[artOf(a)] || ART.box)(escapeHtml(a.col))}</svg>`;
 export const DEFAULT_ART = {
   acte: ["id", "#7ba7d9"],
   animale: ["dog", "#a8682f"],

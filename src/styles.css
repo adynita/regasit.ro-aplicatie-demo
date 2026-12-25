@@ -110,6 +110,9 @@ nav a {
   text-decoration: none;
   font-weight: 650;
 }
+nav i {
+  font-style: normal;
+}
 nav a[aria-current] {
   background: var(--ink);
   color: var(--bg);
@@ -205,6 +208,32 @@ nav a[aria-current] {
   font-size: 17px;
   font-weight: 800;
   text-anchor: middle;
+}
+/* Județ care are doar exemple: cerc gol. */
+#map g.ex:not(.on) circle {
+  fill: var(--map);
+  stroke: var(--found);
+  stroke-width: 3px;
+}
+#map g.ex:not(.on) .hit {
+  stroke: none;
+}
+#map g.ex:not(.on) .c {
+  fill: var(--found);
+}
+.hero .leg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.leg i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--found);
+  border-radius: 99px;
+  background: var(--map);
 }
 main {
   padding-block: 30px 72px;
@@ -315,6 +344,65 @@ label > textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+#pl:not(:empty) {
+  margin-bottom: 14px;
+}
+#more {
+  display: none;
+}
+.how {
+  margin-bottom: 34px;
+}
+.how summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 750;
+  padding-block: 8px;
+}
+.how ol {
+  list-style: none;
+  counter-reset: pas;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 28px;
+}
+.how li {
+  counter-increment: pas;
+  position: relative;
+  padding-left: 46px;
+  font-size: 15px;
+}
+.how li::before {
+  content: counter(pas);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 32px;
+  line-height: 32px;
+  border-radius: 99px;
+  background: var(--pink);
+  text-align: center;
+  font-weight: 800;
+}
+.how b {
+  display: block;
+  font-size: 17px;
+}
+/* Exemplele stau în chenarul lor, după anunțurile reale. */
+.examples {
+  margin-top: 28px;
+  padding: 18px;
+  border: 2px dashed var(--mut);
+  border-radius: 12px;
+}
+.rowx + .examples {
+  margin-top: 0;
+}
+.examples > p {
+  margin: 6px 0 16px;
 }
 .chip {
   border: 1.5px solid var(--mut);
@@ -695,6 +783,16 @@ footer {
   font-size: 15px;
   color: var(--mut);
 }
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 6px;
+}
+.links a {
+  color: inherit;
+  padding-block: 8px;
+}
 @media (max-width: 860px) {
   .fil {
     grid-template-columns: 1fr 1fr;
@@ -784,8 +882,29 @@ footer {
   .pair .s > button {
     grid-template-columns: 92px 1fr;
   }
+  nav i,
+  nav a[href="#admin"] {
+    display: none;
+  }
   .fil label:first-child {
     grid-column: 1/-1;
+  }
+  #more {
+    display: block;
+  }
+  .fil:not(.open) .late,
+  .fil:not(.open) ~ #ch {
+    display: none;
+  }
+  .how {
+    margin-bottom: 18px;
+  }
+  .how ol {
+    grid-template-columns: 1fr;
+  }
+  .examples {
+    margin-inline: -8px;
+    padding: 14px 8px 8px;
   }
 }
 @media (max-width: 380px) {

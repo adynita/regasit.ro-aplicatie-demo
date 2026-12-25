@@ -1,16 +1,16 @@
 import "@fontsource-variable/archivo/wdth.css";
 import { loadAreas, toggleArea } from "./areas.js";
-import { LIVE, adminSet, deleteMyData, emailLogin, getPhoto, isAdmin, reportAd, setAd, signOut } from "./backend.js";
+import { CONTACT, LIVE, adminSet, deleteMyData, emailLogin, getPhoto, isAdmin, reportAd, setAd, signOut } from "./backend.js";
 import { createDemoData } from "./demo-data.js";
 import { disablePush, enablePush, initPush, pushState } from "./push.js";
 import { currentView, goTo, render } from "./router.js";
 import { copyLink, shareOther, showShare } from "./share.js";
 import { app, draftKey, emptyFilters, findAd, load, photos, prepareRoutes, refresh, save } from "./state.js";
-import { $, daysAgo, toast } from "./utils.js";
-import { otherEmail, submitAccount } from "./views/account.js";
+import { $, daysAgo, escapeHtml, toast } from "./utils.js";
+import { otherEmail, renderMine, submitAccount } from "./views/account.js";
 import { renderAdmin, showAdminCode } from "./views/admin.js";
 import { openAd } from "./views/ad-dialog.js";
-import { renderAds, renderChips, renderResults, romaniaMap, updateNearby } from "./views/ads.js";
+import { renderAds, renderChips, renderResults, romaniaMap, toggleFilters, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
 import { editAd, publishDraft, renderForm, renderFormAside } from "./views/form.js";
 import { HAS_POLICY } from "./views/privacy.js";
@@ -51,6 +51,7 @@ const ACT = {
     renderChips();
     renderResults();
   },
+  filters: toggleFilters,
   clear: () => {
     app.filters = emptyFilters();
     renderAds();
@@ -158,7 +159,7 @@ const ACT = {
       // Pașii pentru Brave și iPhone sunt acolo.
       if (pushState === "brave" || pushState === "ios") return goTo("potriviri");
     }
-    if (currentView() === "potriviri") render();
+    if (["potriviri", "cont"].includes(currentView())) render();
     else if ($("#ch")) renderChips();
   },
   unpush: async () => {
@@ -233,7 +234,7 @@ document.addEventListener("input", (e) => {
     app.filters[d.f] = e.target.value;
     if (d.f === "county") {
       app.filters.city = app.filters.km = "";
-      $("#map").outerHTML = romaniaMap();
+      $("#map-box").outerHTML = romaniaMap();
       renderChips();
     }
     if (d.f === "city") {
@@ -291,9 +292,14 @@ $("#dlg").addEventListener("close", () => {
 });
 load();
 render();
-if (!LIVE)
-  $("#foot").innerHTML =
-    'Mod demonstrativ: anunțurile și persoanele sunt exemple inventate. Tot ce adaugi rămâne doar în browserul tău. <button class="lnk" data-a="reset">Resetează datele demo</button>';
+$("#foot").innerHTML = LIVE
+  ? "Anunțurile sunt publice. Nu trimite bani înainte să vezi obiectul."
+  : 'Mod demonstrativ: anunțurile și persoanele sunt exemple inventate. Tot ce adaugi rămâne doar în browserul tău. <button class="lnk" data-a="reset">Resetează datele demo</button>';
+
+$("#foot").insertAdjacentHTML(
+  "beforeend",
+  `<p class="links"><a href="#reguli">Reguli și siguranță</a>${HAS_POLICY ? `<a href="#confidentialitate">Politica de confidențialitate</a><a href="mailto:${escapeHtml(CONTACT)}">${escapeHtml(CONTACT)}</a>` : ""}</p>`,
+);
 
 // Doar în modul live: aduce noutățile și fotografiile de pe server.
 const showPhoto = new IntersectionObserver((es) => {
@@ -325,8 +331,9 @@ async function sync(chatsOnly) {
 function redraw() {
   const v = currentView(),
     typing = document.activeElement?.matches("input, select, textarea");
-  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "editare" || v === "reguli" || v === "admin" || v === "cont" || v === "confidentialitate") return;
-  if (v === "mesaje") {
+  if ($("#dlg").open || v === "pierdut" || v === "gasit" || v === "editare" || v === "reguli" || v === "admin" || v === "publica" || v === "confidentialitate") return;
+  if (v === "cont") renderMine();
+  else if (v === "mesaje") {
     const d = $("#c-in")?.value || "";
     render();
     if ($("#c-in")) $("#c-in").value = d;
@@ -340,9 +347,6 @@ function redraw() {
 }
 if (!LIVE && app.data.ads.some((a) => a.via)) Promise.resolve(prepareRoutes()).then(redraw);
 if (LIVE) {
-  $("#foot").textContent = "Anunțurile sunt publice. Nu trimite bani înainte să vezi obiectul.";
-  if (HAS_POLICY)
-    $("#foot").insertAdjacentHTML("beforeend", ' <a href="#confidentialitate">Politica de confidențialitate</a>');
   new MutationObserver(() =>
     document.querySelectorAll("img[data-photo]:not([src])").forEach((i) => showPhoto.observe(i)),
   ).observe(document.body, { childList: true, subtree: true });
