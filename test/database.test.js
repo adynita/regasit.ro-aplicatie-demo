@@ -290,5 +290,6 @@ test("anunțul despre mutare apare doar pe adresa veche", async () => {
   };
   assert.deepEqual(await titles(""), []);
   assert.deepEqual(await titles('{"origin":"https://regasit.pages.dev"}'), []);
-  assert.deepEqual(await titles('{"origin":"https://regasit.netlify.app"}'), ["Site-ul s-a mutat la regasit.pages.dev"]);
+  assert.deepEqual(await titles('{"origin":"https://regasit.ro"}'), []);
+  assert.deepEqual(await titles('{"origin":"https://regasit.netlify.app"}'), ["Site-ul s-a mutat la regasit.ro"]);
 });

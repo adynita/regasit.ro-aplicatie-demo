@@ -5,9 +5,9 @@ create or replace function public.list_ads() returns jsonb language sql stable s
     when nullif(current_setting('request.headers', true), '')::jsonb ->> 'origin' = 'https://regasit.netlify.app'
     then jsonb_build_array(jsonb_build_object(
       'id', '00000000-0000-4000-8000-000000000000', 't', 'f', 'cat', 'altele',
-      'title', 'Site-ul s-a mutat la regasit.pages.dev',
-      'desc', 'Adresa nouă este https://regasit.pages.dev. Scrie-o în bara de adresă a browserului. Pe adresa veche nu se mai pot crea conturi noi, iar anunțurile publicate de aici se administrează în continuare de aici.',
-      'county', 'B', 'city', 'București', 'area', 'adresa nouă: regasit.pages.dev', 'via', '', 'county2', '', 'city2', '', 'stops', '[]'::jsonb,
+      'title', 'Site-ul s-a mutat la regasit.ro',
+      'desc', 'Adresa nouă este https://regasit.ro. Scrie-o în bara de adresă a browserului. Pe adresa veche nu se mai pot crea conturi noi, iar anunțurile publicate de aici se administrează în continuare de aici.',
+      'county', 'B', 'city', 'București', 'area', 'adresa nouă: regasit.ro', 'via', '', 'county2', '', 'city2', '', 'stops', '[]'::jsonb,
       'date', current_date + 1, 'ini', '', 'q', '', 'place', '', 'done', false, 'closed', false,
       'pic', 'box', 'col', '#c8102e', 'hasPhoto', false, 'mine', false))
     else '[]'::jsonb end
