@@ -14,7 +14,7 @@ export function openAd(id) {
   let info = "",
     act = "";
   if (A && f)
-    info = `<p class="note"><b>${handoverStatus(a)}.</b> ${isMine(a) ? (a.done ? "Mulțumim! Titularul știe unde să întrebe." : "Du-l în 24 de ore. Nu îl da direct cuiva care te contactează.") : "Dacă e al tău, întreabă acolo și ia un alt document cu fotografie. Găsitorul nu îl dă personal. " + NO_CHAT}</p>`;
+    info = `<p class="note"><b>${handoverStatus(a)}.</b> ${isMine(a) ? (a.done ? "Mulțumim! Titularul știe unde să întrebe. Anunțul rămâne public 30 de zile de la predare." : "Du-l în 24 de ore. Nu îl da direct cuiva care te contactează.") : "Dacă e al tău, întreabă acolo și ia un alt document cu fotografie. Găsitorul nu îl dă personal. " + NO_CHAT}</p>`;
   else if (A)
     info = isMine(a)
       ? `<p class="note">Dacă cineva îl găsește și publică un anunț, vezi la <a href="#potriviri">Potriviri</a> unde a fost predat. ${NO_CHAT}</p>`

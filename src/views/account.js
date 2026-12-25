@@ -18,7 +18,7 @@ export async function renderAccount() {
     );
   const own = app.data.ads.some(isMine);
   show(
-    `<p>Nu ai nevoie de cont ca să publici. Cu o adresă de e-mail îți poți recupera anunțurile pe alt dispozitiv sau după ștergerea datelor din browser.</p><form id="acc-email"><label for="acc-address">Adresa ta de e-mail</label><input id="acc-address" type="email" autocomplete="email" required /><button class="b k">Trimite-mi codul</button></form><p class="mut">Folosim adresa doar pentru cont; nu apare pe site.${own ? " Dacă ai deja un cont pe această adresă și intri în el, anunțurile publicate acum de pe acest dispozitiv fără cont nu vor mai apărea ca ale tale." : ""} <a href="#confidentialitate">Politica de confidențialitate</a></p>`,
+    `<p>Nu ai nevoie de cont ca să publici. Cu o adresă de e-mail îți poți recupera anunțurile pe alt dispozitiv sau după ștergerea datelor din browser.</p><form id="acc-email"><label for="acc-address">Adresa ta de e-mail</label><input id="acc-address" type="email" autocomplete="email" required /><button class="b k">Trimite-mi codul</button></form><p class="mut">Folosim adresa doar pentru cont; nu apare pe site. Un cont nefolosit 24 de luni se șterge automat.${own ? " Dacă ai deja un cont pe această adresă și intri în el, anunțurile publicate acum de pe acest dispozitiv fără cont nu vor mai apărea ca ale tale." : ""} <a href="#confidentialitate">Politica de confidențialitate</a></p>`,
   );
 }
 export function otherEmail() {

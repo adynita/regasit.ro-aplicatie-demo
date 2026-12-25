@@ -1,4 +1,4 @@
-import { COUNTIES } from "../../../src/constants.js";
+import { CATEGORIES, COUNTIES } from "../../../src/constants.js";
 import { points } from "../../../src/localities.js";
 import { match } from "../../../src/matching.js";
 
@@ -9,13 +9,17 @@ const placeOf = (a) =>
     .join(" → ");
 const reportTitle = (ad) => (ad.hidden ? "Anunț ascuns după raportări" : "Anunț raportat");
 const kindOf = (a) => (a.t === "l" ? "pierdut" : "găsit");
+const countyLabel = (c) => (c === "B" ? "București" : "jud. " + (COUNTIES[c]?.[0] || c));
+// Cu ce se mai poate potrivi un anunț. Un act predat sau recuperat iese după 30 de zile, ca în private.is_public (017).
+const active = (o) =>
+  !o.hidden && !o.closed && !(o.cat === "acte" && o.resolved_at && Date.now() - Date.parse(o.resolved_at) > 30 * 864e5);
 
 // ad: anunțul nou; others: anunțurile active cu care se poate potrivi; admins: id-urile administratorilor;
 // areas: cine urmărește un județ, { user_id, county }. Fiecare om primește o singură notificare.
 export function forNewAd(ad, others, admins, areas = []) {
   const out = new Map();
   for (const o of others) {
-    if (o.t === ad.t || o.owner === ad.owner || o.hidden || o.closed) continue;
+    if (o.t === ad.t || o.owner === ad.owner || !active(o)) continue;
     const m = ad.t === "l" ? match(ad, o) : match(o, ad);
     if (m && !out.has(o.owner))
       out.set(o.owner, {
@@ -30,7 +34,7 @@ export function forNewAd(ad, others, admins, areas = []) {
     if (user === ad.owner || out.has(user) || admins.includes(user) || !points(ad).some((p) => p.county === county)) continue;
     out.set(user, {
       user,
-      title: `${ad.t === "l" ? "Pierdut" : "Găsit"} în ${county === "B" ? "București" : "jud. " + (COUNTIES[county]?.[0] || county)}`,
+      title: `${ad.t === "l" ? "Pierdut" : "Găsit"} în ${countyLabel(county)}`,
       body: `${ad.title}, ${placeOf(ad)}`,
       view: "anunt-" + ad.id,
       tag: "zona-" + ad.id,
@@ -58,39 +62,35 @@ export const forMessage = (msg, chat, ad) => [
     tag: "mesaj-" + chat.id,
   },
 ];
-// E-mailul către administrator la un anunț nou, modificat sau raportat: doar text, fără fotografie și fără răspunsul de verificare.
+// E-mailurile către administrator rămân în Gmail și la Resend și după ștergerea anunțului. De aceea au doar tipul,
+// categoria, județul și linkul: fără titlu, inițiale, descriere sau localitate.
+const brief = (a) => `${CATEGORIES[a.cat]}, ${[...new Set(points(a).map((p) => countyLabel(p.county)))].join(" → ")}`;
 export const adminEmail = (ad, site, kind = "ad") => ({
-  subject: `${kind === "report" ? reportTitle(ad) : kind === "edit" ? "Anunț modificat" : "Anunț nou"} (${kindOf(ad)}): ${ad.title}, ${placeOf(ad)}`.replace(/\s+/g, " ").slice(0, 200),
+  subject: `${kind === "report" ? reportTitle(ad) : kind === "edit" ? "Anunț modificat" : "Anunț nou"} (${kindOf(ad)}): ${brief(ad)}`,
   text: [
-    `${ad.title}${ad.ini ? ` (${ad.ini})` : ""}, ${kindOf(ad)}`,
-    `Loc: ${[placeOf(ad), ad.area].filter(Boolean).join(", ")}`,
-    `Data: ${ad.date.split("-").reverse().join(".")}`,
-    ...(ad.desc ? ["", ad.desc] : []),
-    "",
     ...(kind === "report" ? [ad.hidden ? "Anunțul nu mai apare pe site." : "Anunțul încă apare pe site.", ""] : []),
-    ...(kind === "edit" ? ["Mai sus e anunțul după modificare. Fotografia o vezi în Admin.", ""] : []),
+    ...(ad.hidden ? [] : [`Vezi anunțul: ${site}/#anunt-${ad.id}`]),
     `Îl poți ascunde sau șterge aici: ${site}/#admin`,
   ].join("\n"),
 });
 // E-mailul către administrator când un anunț nou sau modificat are potriviri. null dacă nu are.
 export function matchEmail(ad, others, site) {
   const found = others
-    .filter((o) => o.t !== ad.t && !o.hidden && !o.closed)
+    .filter((o) => o.t !== ad.t && active(o))
     .map((o) => ({ o, m: ad.t === "l" ? match(ad, o) : match(o, ad) }))
     .filter((x) => x.m)
     .sort((a, b) => b.m.s - a.m.s);
   if (!found.length) return null;
-  const line = (a) => `${a.t === "l" ? "Pierdut" : "Găsit"}: ${a.title}${a.ini ? ` (${a.ini})` : ""}, ${placeOf(a)}, ${a.date.split("-").reverse().join(".")}`;
+  const line = (a) => `${a.t === "l" ? "Pierdut" : "Găsit"}: ${brief(a)}\n${site}/#anunt-${a.id}`;
   return {
-    subject: `Potrivire posibilă – ${found[0].m.s}% compatibilitate: ${ad.title} și ${found[0].o.title}`.replace(/\s+/g, " ").slice(0, 200),
+    subject: `Potrivire posibilă – ${found[0].m.s}% compatibilitate: ${brief(ad)}`,
     text: [
       line(ad),
       "",
       found.length === 1 ? "Se potrivește cu:" : `Se potrivește cu ${found.length} anunțuri:`,
-      ...found.slice(0, 5).flatMap(({ o, m }) => ["", `${m.s}% · ${line(o)}`, m.why.join(" · "), ...(o.owner === ad.owner ? ["Ambele anunțuri sunt ale aceluiași utilizator."] : [])]),
+      ...found.slice(0, 5).flatMap(({ o, m }) => ["", `${m.s}% · ${line(o)}`]),
       "",
       "Scorul e orientativ: nu este o probabilitate și nu confirmă că e același obiect.",
-      `Vezi anunțurile aici: ${site}/#admin`,
     ].join("\n"),
   };
 }

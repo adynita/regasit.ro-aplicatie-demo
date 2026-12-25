@@ -7,12 +7,13 @@ import { PGlite } from "@electric-sql/pglite";
 export async function createDb() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create schema auth;
-    create table auth.users (id uuid primary key, is_anonymous boolean not null default true, created_at timestamptz not null default now());
+    create table auth.users (id uuid primary key, is_anonymous boolean not null default true, created_at timestamptz not null default now(), last_sign_in_at timestamptz);
+    create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, updated_at timestamptz, refreshed_at timestamp);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql", "014_anunt_mutare.sql", "015_cont_email.sql", "016_anunturi_exemplu.sql"])
+  for (const f of ["schema.sql", "002_sterge_identificatorul.sql", "003_curatare_zilnica.sql", "004_judete.sql", "005_pe_drum.sql", "006_statii.sql", "007_notificari_moderare.sql", "008_repara_notificarea.sql", "009_email_administrator.sql", "010_editare_anunt.sql", "011_email_la_modificare.sql", "012_editare_categorie.sql", "013_alerte_previzualizare_captcha.sql", "014_anunt_mutare.sql", "015_cont_email.sql", "016_anunturi_exemplu.sql", "017_termene_pastrare.sql"])
     await db.exec(readFileSync(new URL("../supabase/" + f, import.meta.url), "utf8"));
   return db;
 }
@@ -321,4 +322,57 @@ test("anunțurile de probă sunt marcate", async () => {
   assert.equal(share.title, "EXEMPLU – " + found.title);
   await db.query("select set_config('request.headers', $1, false)", ['{"origin":"https://regasit.netlify.app"}']);
   assert.equal((await as(db, null, "select list_ads() r"))[0].r[1].area, "EXEMPLU · " + found.area);
+});
+
+test("actul predat sau recuperat nu mai e public după 30 de zile", async () => {
+  const db = await createDb();
+  for (const u of U.slice(0, 2)) await db.query("insert into auth.users values ($1)", [u]);
+  const ids = async (u) => (await as(db, u, "select list_ads() r"))[0].r.map((a) => a.id).sort();
+  const pub = async (a) => (await as(db, U[0], "select publish_ad($1) r", [a]))[0].r;
+  const share = async (id) => (await as(db, null, "select share_ad($1) r", [id]))[0].r;
+  const age = (id, d) => db.query("update ads set resolved_at = now() - $2 * interval '1 day' where id = $1", [id, d]);
+  const at = async (id) => (await db.query("select resolved_at from ads where id = $1", [id])).rows[0].resolved_at;
+  const handed = await pub({ ...doc, done: true }), open = await pub(doc), lost = await pub({ ...doc, t: "l", place: "" }), wallet = await pub(found);
+  assert.ok(await at(handed));
+  for (const id of [open, lost, wallet]) assert.equal(await at(id), null);
+  await as(db, U[0], "select set_ad($1, 'close')", [lost]);
+  await as(db, U[0], "select set_ad($1, 'close')", [wallet]);
+  assert.ok(await at(lost));
+  assert.equal(await at(wallet), null); // regula e doar pentru acte
+  await age(handed, 29);
+  assert.deepEqual(await ids(null), [handed, open, lost, wallet].sort());
+  await age(handed, 31);
+  await age(lost, 31);
+  assert.deepEqual(await ids(null), [open, wallet].sort());
+  assert.deepEqual(await ids(U[1]), [open, wallet].sort());
+  assert.deepEqual(await ids(U[0]), [handed, open, lost, wallet].sort()); // autorul le vede
+  assert.equal(await share(handed), null);
+  assert.ok(await share(open));
+  // o modificare ulterioară nu repornește cele 30 de zile
+  await as(db, U[0], "select set_ad($1, 'close')", [handed]);
+  assert.ok(!(await ids(null)).includes(handed));
+});
+
+test("contul cu e-mail nefolosit 24 de luni se șterge", async () => {
+  const db = await createDb(), id = (n) => `00000000-0000-4000-a000-00000000000${n}`;
+  // 1 nefolosit; 2 sesiune recentă; 3 intrat recent; 4 administrator; 5 nefolosit de 23 de luni; 6 cu alerte pornite; 7 cu anunț
+  for (const [n, months] of [[1, 25], [2, 25], [3, 25], [4, 25], [5, 23], [6, 25], [7, 25]])
+    await db.query("insert into auth.users values ($1, false, now() - $2 * interval '1 month', now() - $2 * interval '1 month')", [id(n), months]);
+  await db.query("insert into auth.sessions (user_id, updated_at, refreshed_at) values ($1, now() - interval '25 months', now() at time zone 'UTC' - interval '1 month')", [id(2)]);
+  await db.query("update auth.users set last_sign_in_at = now() - interval '2 days' where id = $1", [id(3)]);
+  await db.query("insert into admins values ($1)", [id(4)]);
+  await db.query("insert into area_alerts values ($1, 'IS')", [id(6)]);
+  await db.query("insert into push_subs values ('https://fcm.googleapis.com/y', $1, $2, $3)", [id(6), "B".repeat(87), "a".repeat(22)]);
+  await as(db, id(7), "select publish_ad($1)", [found]);
+  const left = async () => (await db.query("select id from auth.users order by id")).rows.map((x) => +x.id.at(-1));
+  await db.query("select private.cleanup()");
+  assert.deepEqual(await left(), [2, 3, 4, 5, 6, 7]);
+  // ieșirea din cont șterge sesiunea, dar ultima folosire rămâne notată
+  await db.query("delete from auth.sessions");
+  await db.query("select private.cleanup()");
+  assert.deepEqual(await left(), [2, 3, 4, 5, 6, 7]);
+  await db.query("update private.account_seen set seen_at = now() - interval '25 months' where user_id = $1", [id(2)]);
+  await db.query("select private.cleanup()");
+  assert.deepEqual(await left(), [3, 4, 5, 6, 7]);
+  await assert.rejects(as(db, id(3), "select * from private.account_seen"), /permission denied/);
 });

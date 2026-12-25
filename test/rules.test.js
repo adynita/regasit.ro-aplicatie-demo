@@ -184,9 +184,16 @@ test("cine primește notificările", async () => {
 test("e-mailul către administrator", async () => {
   const { adminEmail } = await import("../supabase/functions/notify/recipients.js");
   const m = adminEmail({ ...found, title: "Portofel\nmaro", ans: "secret" }, "https://exemplu.ro");
-  assert.equal(m.subject, "Anunț nou (găsit): Portofel maro, Iași");
+  assert.match(m.subject, /^Anunț nou \(găsit\): [^,]+, jud\. Iași$/);
   assert.match(m.text, /https:\/\/exemplu\.ro\/#admin/);
-  assert.ok(!m.text.includes("secret"));
+  // Copia din e-mail rămâne după ștergerea anunțului, deci nu are voie să conțină date din el.
+  const act = { t: "f", id: "x1", cat: "acte", title: "Pașaport", ini: "A. M.", desc: "lângă gară", county: "IS", city: "Pașcani", area: "Peron", date: "2026-01-02" };
+  for (const kind of ["ad", "edit", "report"]) {
+    const e = adminEmail(act, "https://exemplu.ro", kind);
+    assert.doesNotMatch(e.subject + e.text, /Pașaport|A\. M\.|gară|Pașcani|Peron|2026/);
+    assert.match(e.text, /#anunt-x1/);
+  }
+  assert.ok(!JSON.stringify(m).includes("secret"));
   assert.match(adminEmail(found, "", "edit").subject, /^Anunț modificat \(găsit\)/);
   assert.match(adminEmail(found, "", "report").subject, /^Anunț raportat \(găsit\)/);
   assert.match(adminEmail({ ...found, hidden: true }, "", "report").subject, /^Anunț ascuns după raportări/);
@@ -196,11 +203,15 @@ test("e-mailul de potrivire către administrator", async () => {
   const { matchEmail } = await import("../supabase/functions/notify/recipients.js");
   const l = { t: "l", owner: "a", cat: "electronice", title: "Ceas smart Samsung", desc: "", county: "CT", city: "2 Mai", area: "plajă", date: "2026-12-22" };
   const f = { ...l, t: "f", owner: "b", title: "Ceas", q: "Ce culoare?", ans: "secret", date: "2026-12-23" };
-  const m = matchEmail(f, [l, { ...l, hidden: true }], "https://exemplu.ro");
-  assert.match(m.subject, /^Potrivire posibilă – \d+% compatibilitate: Ceas și Ceas smart Samsung$/);
-  assert.match(m.text, /exemplu\.ro\/#admin/);
-  assert.doesNotMatch(m.text, /secret|aceluiași/);
-  assert.match(matchEmail(f, [{ ...l, owner: "b" }], "").text, /aceluiași utilizator/);
+  const m = matchEmail({ ...f, id: "f1" }, [{ ...l, id: "l1" }, { ...l, hidden: true }], "https://exemplu.ro");
+  assert.match(m.subject, /^Potrivire posibilă – \d+% compatibilitate: Electronice, jud\. Constanța$/);
+  assert.match(m.text, /exemplu\.ro\/#anunt-f1[^]*Se potrivește cu:[^]*exemplu\.ro\/#anunt-l1/);
+  assert.doesNotMatch(m.subject + m.text, /secret|Ceas|Samsung|2 Mai|plajă|2026/);
+  // Un act predat de peste 30 de zile nu mai e public, deci nu mai intră în potriviri.
+  const lostAct = { t: "l", owner: "a", id: "l2", cat: "acte", title: "Pașaport", ini: "A. M.", desc: "", county: "IS", city: "Iași", area: "Centru", date: "2026-01-02" };
+  const foundAct = (days) => ({ ...lostAct, t: "f", owner: "b", id: "f2", done: true, resolved_at: new Date(Date.now() - days * 864e5).toISOString() });
+  assert.doesNotMatch(JSON.stringify(matchEmail(lostAct, [foundAct(29)], "")), /A\. M\.|Pașaport/);
+  assert.equal(matchEmail(lostAct, [foundAct(31)], ""), null);
   assert.equal(matchEmail(f, [{ ...l, cat: "chei" }], ""), null);
 });
 

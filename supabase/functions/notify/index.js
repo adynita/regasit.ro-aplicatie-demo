@@ -11,7 +11,7 @@ const get = async (q) => {
   return data;
 };
 const COLS =
-  "id,owner,t,cat,title,desc:descr,county,city,area,via,county2,city2,stops,date,ini,closed,hidden";
+  "id,owner,t,cat,title,desc:descr,county,city,area,via,county2,city2,stops,date,ini,closed,hidden,resolved_at";
 
 async function recipients(kind, id, site) {
   // La modificări pleacă doar e-mailul către administrator.
