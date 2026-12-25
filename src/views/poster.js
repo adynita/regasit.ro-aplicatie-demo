@@ -31,5 +31,5 @@ export function renderPoster(id) {
   const link = adLink(a.id);
   $("#app").innerHTML =
     `<div class="act noprint"><button class="b k" data-a="print">Printează afișul</button><a class="b" href="#anunt-${escapeHtml(a.id)}">Înapoi la anunț</a></div>
-<article class="poster"><p class="ph ph-${a.t}">${a.t === "l" ? "Pierdut" : "Găsit"}</p><h2>${name(a)}</h2>${picture(a)}<p class="loc">${where(a)}</p>${a.desc ? `<p>${escapeHtml(a.desc)}</p>` : ""}${handoverStatus(a) ? `<p><b>${handoverStatus(a)}</b></p>` : ""}<div class="scan">${qr(link)}<div><p><b>${ask(a)}</b></p><p class="url">${escapeHtml(link)}</p><p class="small">Nu trimite bani înainte să vezi obiectul.</p></div></div></article>`;
+<article class="poster"><p class="ph ph-${a.t}">${a.t === "l" ? "Pierdut" : "Găsit"}</p>${a.demo ? "<p><b>EXEMPLU – anunț de probă, nu este real.</b></p>" : ""}<h2>${name(a)}</h2>${picture(a)}<p class="loc">${where(a)}</p>${a.desc ? `<p>${escapeHtml(a.desc)}</p>` : ""}${handoverStatus(a) ? `<p><b>${handoverStatus(a)}</b></p>` : ""}<div class="scan">${qr(link)}<div><p><b>${ask(a)}</b></p><p class="url">${escapeHtml(link)}</p><p class="small">Nu trimite bani înainte să vezi obiectul.</p></div></div></article>`;
 }

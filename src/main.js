@@ -291,6 +291,9 @@ $("#dlg").addEventListener("close", () => {
 });
 load();
 render();
+if (!LIVE)
+  $("#foot").innerHTML =
+    'Mod demonstrativ: anunțurile și persoanele sunt exemple inventate. Tot ce adaugi rămâne doar în browserul tău. <button class="lnk" data-a="reset">Resetează datele demo</button>';
 
 // Doar în modul live: aduce noutățile și fotografiile de pe server.
 const showPhoto = new IntersectionObserver((es) => {

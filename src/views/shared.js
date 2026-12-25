@@ -4,7 +4,7 @@ import { isMine } from "../state.js";
 import { escapeHtml, formatDate } from "../utils.js";
 
 export const tag = (a) =>
-  `<span class="tag ${a.t}">${a.closed ? "Recuperat" : a.t === "l" ? "Pierdut" : "Găsit"}</span>`;
+  `<span class="tag ${a.t}">${a.closed ? "Recuperat" : a.t === "l" ? "Pierdut" : "Găsit"}</span>${a.demo ? '<span class="tag demo">Exemplu</span>' : ""}`;
 export const countyName = (a) => COUNTIES[a.county]?.[0] || "";
 export const where = (a) =>
   a.via

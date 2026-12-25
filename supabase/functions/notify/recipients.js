@@ -82,13 +82,14 @@ export function matchEmail(ad, others, site) {
   if (!found.length) return null;
   const line = (a) => `${a.t === "l" ? "Pierdut" : "Găsit"}: ${a.title}${a.ini ? ` (${a.ini})` : ""}, ${placeOf(a)}, ${a.date.split("-").reverse().join(".")}`;
   return {
-    subject: `Potrivire ${found[0].m.s}%: ${ad.title} și ${found[0].o.title}`.replace(/\s+/g, " ").slice(0, 200),
+    subject: `Potrivire posibilă – ${found[0].m.s}% compatibilitate: ${ad.title} și ${found[0].o.title}`.replace(/\s+/g, " ").slice(0, 200),
     text: [
       line(ad),
       "",
       found.length === 1 ? "Se potrivește cu:" : `Se potrivește cu ${found.length} anunțuri:`,
       ...found.slice(0, 5).flatMap(({ o, m }) => ["", `${m.s}% · ${line(o)}`, m.why.join(" · "), ...(o.owner === ad.owner ? ["Ambele anunțuri sunt ale aceluiași utilizator."] : [])]),
       "",
+      "Scorul e orientativ: nu este o probabilitate și nu confirmă că e același obiect.",
       `Vezi anunțurile aici: ${site}/#admin`,
     ].join("\n"),
   };

@@ -1,5 +1,6 @@
 import { COUNTIES, NEIGHBOURS } from "./constants.js";
 import { coordsNow, kmFromRoute, placeKey, points } from "./localities.js";
+import { synonym } from "./synonyms.js";
 import { daysBetween, fold } from "./utils.js";
 
 // Potrivire: aceeași categorie și același județ sau unul vecin sunt obligatorii. Altă localitate scade scorul,
@@ -16,7 +17,9 @@ export const keywords = (a) => {
     .toLowerCase()
     .match(/[\p{L}\d]{4,}/gu) || []) {
     const w = fold(o);
-    if (!STOP_WORDS.has(w)) m.set(w.slice(0, 5), o);
+    if (STOP_WORDS.has(w)) continue;
+    const group = synonym(a.cat, w);
+    m.set(group ? "=" + group : w.slice(0, 5), o);
   }
   return m;
 };
@@ -101,7 +104,9 @@ export function match(l, f) {
       c = [...A.keys()].filter((k) => B.has(k));
     if (!c.length) return null;
     s += Math.min(40, c.length * 10);
-    why.push("cuvinte comune: " + c.map((k) => B.get(k)).join(", "));
+    // La sinonime scrise diferit arătăm ambele cuvinte.
+    const shown = (k) => (k[0] === "=" && fold(A.get(k)) !== fold(B.get(k)) ? `${A.get(k)} = ${B.get(k)}` : B.get(k));
+    why.push("cuvinte comune: " + c.map(shown).join(", "));
   }
   why.push(
     n === 0 ? "aceeași zi" : n === 1 ? "găsit la o zi după pierdere" : `găsit la ${n} zile după pierdere`,

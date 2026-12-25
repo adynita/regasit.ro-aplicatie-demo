@@ -383,6 +383,11 @@ label > textarea {
 .tag.f {
   background: var(--found);
 }
+.tag.demo {
+  background: var(--ink);
+  color: var(--bg);
+  text-transform: uppercase;
+}
 .mut {
   color: var(--mut);
   font-size: 15px;
@@ -444,9 +449,13 @@ label > textarea {
 .why p {
   flex: 1 1 300px;
 }
-.pct {
-  font-size: 28px;
+.why .pct {
+  flex-basis: 100%;
+  font-size: 20px;
   font-weight: 850;
+}
+.why .note-s {
+  flex-basis: 100%;
 }
 .form {
   display: grid;
