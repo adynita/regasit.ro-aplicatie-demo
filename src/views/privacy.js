@@ -21,6 +21,7 @@ export const policyHtml = (operator, contact) => {
         "<b>Adresa de e-mail</b>, doar dacă alegi să îți păstrezi contul ca să îl poți recupera. Nu apare pe site.",
         "<b>Notificările</b>, doar dacă le pornești: adresa de notificare și cheile create de browserul tău, plus județele pentru care ai cerut alerte.",
         "<b>E-mailurile pe care ni le trimiți:</b> adresa ta și ce scrii în mesaj.",
+        "<b>Statistici despre vizite:</b> pagina văzută, de unde ai ajuns, țara, tipul de dispozitiv și de browser și viteza de încărcare. Le vedem doar adunate, nu pe persoane.",
         "<b>Date tehnice:</b> adresa IP și informații despre browser, prelucrate de furnizorii noștri pentru funcționare și securitate.",
       ),
     ),
@@ -28,6 +29,7 @@ export const policyHtml = (operator, contact) => {
       "De ce și în ce temei",
       ul(
         "Ca să publicăm anunțul, să ai contul cu e-mail dacă îl ceri, să căutăm potriviri și să transmitem mesajele: furnizarea serviciului cerut de tine (art. 6 alin. 1 lit. b GDPR).",
+        "Ca să vedem cât și cum este folosit site-ul și să îl îmbunătățim: interesul legitim (art. 6 alin. 1 lit. f GDPR).",
         "Ca să prevenim abuzurile, să moderăm și să protejăm site-ul: interesul legitim (art. 6 alin. 1 lit. f GDPR).",
         "Ca inițialele de pe un act găsit să ajute titularul să îl recupereze: interesul legitim al titularului (art. 6 alin. 1 lit. f GDPR).",
       ) + "<p>Potrivirile sunt calculate automat și sunt doar sugestii. Nu luăm decizii cu efecte juridice asupra ta.</p>",
@@ -59,7 +61,7 @@ export const policyHtml = (operator, contact) => {
     ),
     s(
       "Ce păstrează browserul",
-      "<p>Folosim doar memoria locală a browserului, pentru cont, ciorne și ce ai citit deja. Este necesară pentru funcționare. Nu folosim reclame sau instrumente de analiză a vizitatorilor.</p>",
+      "<p>Folosim doar memoria locală a browserului, pentru cont, ciorne și ce ai citit deja. Este necesară pentru funcționare. Nu folosim reclame. Pentru statistici despre vizite folosim Cloudflare Web Analytics, fără cookie-uri.</p>",
     ),
     s(
       "Drepturile tale",
