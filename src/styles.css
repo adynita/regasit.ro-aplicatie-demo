@@ -647,6 +647,31 @@ dialog::backdrop {
   margin-bottom: 10px;
   font-size: 21px;
 }
+.rules .wide {
+  grid-column: 1 / -1;
+}
+.rules p + p,
+.rules ul + p,
+.rules p + ul,
+.rules table + p {
+  margin-top: 10px;
+}
+.pol {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+.pol th,
+.pol td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 14px 10px 0;
+  border-bottom: 1.5px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.pol tbody th {
+  width: 28%;
+}
 #toast {
   position: fixed;
   left: 50%;
@@ -676,7 +701,27 @@ footer {
   }
   .form,
   .rules {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pol thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .pol :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .pol tr {
+    padding-block: 10px;
+    border-bottom: 1.5px solid var(--line);
+  }
+  .pol tbody :is(th, td) {
+    width: auto;
+    border: 0;
+    padding: 2px 0;
+  }
+  .pol td::before {
+    content: attr(data-l) ": ";
+    color: var(--mut);
   }
   .side {
     position: static;

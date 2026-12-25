@@ -62,4 +62,4 @@ Localitățile (`public/localitati/*.json`) sunt generate din SIRUTA (INS, CC BY
 ## Ce lipsește
 
 - Conturi recuperabile și e-mailuri către utilizatori.
-- Politica de confidențialitate (`src/views/privacy.js`) e o ciornă neverificată de un jurist. Apare pe site doar când `operator` și `contact` sunt completate în `config.js`. Actualizeaz-o când se schimbă datele păstrate.
+- Politica de confidențialitate (`src/views/privacy.js`) e o ciornă neverificată de un jurist. Apare pe site doar când `operator` și `contact` sunt completate în `config.js`. Actualizeaz-o, cu data de sus cu tot, când se schimbă datele păstrate, furnizorii, termenele sau conținutul e-mailurilor.

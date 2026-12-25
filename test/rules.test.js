@@ -249,3 +249,15 @@ test("previzualizarea linkului", async () => {
     globalThis.fetch = old;
   }
 });
+
+test("politica de confidențialitate", async () => {
+  globalThis.window ??= {};
+  const { policyHtml } = await import("../src/views/privacy.js");
+  const h = policyHtml('<b>"Op"', "contact@exemplu.ro");
+  assert.ok(h.includes("&#60;b&#62;") && !h.includes('<b>"Op"'));
+  assert.doesNotMatch(h, /undefined|\[|<mark|anonim/); // fără locuri de completat
+  for (const x of [/24 de luni/, /30 de zile/, /cel mult un an/, /art\. 6 alin\. 1 lit\. a/, /ANSPDCP/, /Te poți opune oricând/, /Supabase[^]*Cloudflare[^]*Resend[^]*Google[^]*Netlify[^]*Anthropic/])
+    assert.match(h, x);
+  for (const t of ["section", "table", "tr", "ul", "li", "a", "p", "b"])
+    assert.equal(h.match(new RegExp(`<${t}[ >]`, "g")).length, h.match(new RegExp(`</${t}>`, "g")).length, t);
+});
