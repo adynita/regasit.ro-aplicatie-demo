@@ -84,9 +84,12 @@ const startButtons = `<div class="two"><button class="big" data-a="go" data-id="
 export const renderPublish = () =>
   ($("#app").innerHTML =
     `<h2>Publică un anunț</h2><p class="mut" style="margin:8px 0 18px">E gratuit și nu trebuie să îți faci cont. Alege ce s-a întâmplat:</p>${startButtons}`);
-// Pentru cine intră prima dată; dispare după primul anunț propriu. Pe telefon e strâns, ca anunțurile să apară repede.
+// Starea implicită: deschis pe calculator, strâns pe telefon și, după primul anunț propriu, strâns peste tot.
+// Titlul rămâne mereu pe pagină; alegerea vizitatorului se păstrează cât e deschis site-ul.
+let stepsOpen;
+export const toggleSteps = () => (stepsOpen = !$(".how").open);
 const steps = () =>
-  `<details class="how"${($(".how")?.open ?? matchMedia("(min-width: 641px)").matches) ? " open" : ""}><summary>Cum funcționează</summary><ol><li><b>Publici</b> Spui ce ai pierdut sau ce ai găsit. Telefonul tău nu apare.</li><li><b>Comparăm</b> Căutăm anunțuri asemănătoare din județ și din cele vecine.</li><li><b>Verificați</b> Găsitorul pune o întrebare la care știe să răspundă doar proprietarul. Actele se predau la poliție sau la evidența persoanelor.</li></ol></details>`;
+  `<details class="how"${(stepsOpen ?? (matchMedia("(min-width: 641px)").matches && !app.data.ads.some(isMine))) ? " open" : ""}><summary data-a="steps">Cum funcționează</summary><ol><li><b>Publici</b> Spui ce ai pierdut sau ce ai găsit. Nu îți cerem numărul de telefon.</li><li><b>Comparăm</b> Căutăm anunțuri asemănătoare din județ și din cele vecine.</li><li><b>Verificați</b> Găsitorul îți va pune o întrebare despre un detaliu care nu apare în anunț. Dacă ai găsit o carte de identitate, predă-o la poliție sau la evidența persoanelor.</li></ol></details>`;
 let filtersOpen = false;
 export function toggleFilters() {
   filtersOpen = !filtersOpen;
@@ -101,7 +104,7 @@ export function renderAds() {
     (m.length
       ? `<div class="alert"><p><b>${m.length === 1 ? "O potrivire nouă" : m.length + " potriviri noi"} pentru anunțurile tale.</b> ${m.map((x) => name(isMine(x.l) ? x.l : x.f)).join("; ")}</p><a class="b" href="#potriviri">Vezi potrivirile</a></div>`
       : "") +
-    (app.data.ads.some(isMine) ? "" : steps()) +
+    steps() +
     `<h2>Anunțuri recente</h2><div class="fil${filtersOpen ? " open" : ""}"><label>Caută<input id="f-q" data-f="q" type="search" placeholder="ex. căști negre sau un sat" value="${escapeHtml(app.filters.q)}"></label><label>Județ<select id="f-county" data-f="county">${options([["", "Toată țara"], ...counties], app.filters.county)}</select></label><button id="more" class="b" data-a="filters" aria-expanded="${filtersOpen}" aria-controls="ch">Filtre</button><label class="late">De la data<input id="f-from" data-f="from" type="date" value="${app.filters.from}"></label><label class="late">Până la data<input id="f-to" data-f="to" type="date" value="${app.filters.to}"></label></div><div class="chips" id="pl"></div><div class="chips" id="ch"></div><div id="res"></div>`;
   renderChips();
   renderResults();

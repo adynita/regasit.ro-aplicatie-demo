@@ -10,7 +10,7 @@ import { $, daysAgo, escapeHtml, toast } from "./utils.js";
 import { otherEmail, renderMine, submitAccount } from "./views/account.js";
 import { renderAdmin, showAdminCode } from "./views/admin.js";
 import { openAd } from "./views/ad-dialog.js";
-import { renderAds, renderChips, renderResults, romaniaMap, toggleFilters, updateNearby } from "./views/ads.js";
+import { renderAds, renderChips, renderResults, romaniaMap, toggleFilters, toggleSteps, updateNearby } from "./views/ads.js";
 import { renderChat, sendMessage, startChat } from "./views/chat.js";
 import { editAd, publishDraft, renderForm, renderFormAside } from "./views/form.js";
 import { HAS_POLICY } from "./views/privacy.js";
@@ -52,6 +52,7 @@ const ACT = {
     renderResults();
   },
   filters: toggleFilters,
+  steps: toggleSteps,
   clear: () => {
     app.filters = emptyFilters();
     renderAds();

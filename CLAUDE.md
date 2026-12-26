@@ -43,7 +43,8 @@ Verificată prin surse web în decembrie 2026, nu de un jurist:
 - Sinonimele pentru potriviri sunt în `src/synonyms.js`, pe categorii; după o schimbare, funcția `notify` trebuie republicată. Anunțurile de probă au `ads.demo = true` (`016`) și sunt etichetate „Exemplu”.
 - Contul cu e-mail (`015`, `src/account.js`, `#cont`) e opțional, cu cod, fără parolă; apare doar când `push_config.email_login` e `true`. Șabloanele Supabase „Change email address” și „Magic link” trebuie să conțină `{{ .Token }}`. Datele unui cont anonim nu se mută în alt cont doar pe baza identificatorului.
 - Anunțurile „Exemplu” (`ads.demo`) stau mereu după cele reale, în chenarul lor, și se numără separat (`adCount` din `src/views/ads.js`). Pe hartă, județul care are doar exemple are cercul gol.
-- `public/sitemap.xml` conține doar pagini stabile, nu anunțuri. `robots.txt` nu blochează `/a/`: paginile au `noindex`, iar Google trebuie să le poată citi ca să îl vadă.
+- „Cum funcționează” e deschis pe calculator și strâns pe telefon; după primul anunț propriu e strâns peste tot, dar titlul rămâne și se poate redeschide.
+- Domeniul canonic este `https://regasit.ro` (fără www). `public/sitemap.xml` conține doar pagini stabile, nu anunțuri. `robots.txt` nu blochează `/a/`: paginile au `noindex`, iar Google trebuie să le poată citi ca să îl vadă.
 - Alertele pe județ (`013`, `area_alerts`, `src/areas.js`) trimit o notificare la fiecare anunț nou din județ.
 - CAPTCHA (Turnstile, `src/captcha.js`) rulează doar la crearea contului anonim. Cheia publică e în `push_config.captcha_key`; cheia secretă și pornirea sunt în Supabase, la Auth → Attack Protection.
 - Ecranul `#admin` e pentru conturile din tabelul `admins` (adăugate manual, după codul afișat acolo).
