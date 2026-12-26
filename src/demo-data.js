@@ -268,6 +268,21 @@ export const createDemoData = () => ({
       "",
       "H. M.",
     ],
+    [
+      "b9",
+      "f",
+      "electronice",
+      "Ceas de mână cu curea neagră",
+      "Iași",
+      "Copou",
+      4,
+      "Ceas de mână cu cadran alb, găsit pe o bancă.",
+      "phone",
+      "#33303a",
+      "Irina P.",
+      "Ce scrie pe spatele ceasului?",
+      "bunicul",
+    ],
   ].map(
     ([
       id,
@@ -304,6 +319,8 @@ export const createDemoData = () => ({
       ini,
       place,
       done: !!done,
+      // câteva poartă eticheta „Exemplu”, ca în baza reală, pentru verificarea aspectului
+      demo: ["a2", "a8", "b4", "b9"].includes(id),
     }),
   ),
 });
