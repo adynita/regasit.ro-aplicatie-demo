@@ -56,8 +56,8 @@ export function forNewAd(ad, others, admins, areas = []) {
 export const forMessage = (msg, chat, ad) => [
   {
     user: msg.sender === chat.starter ? ad.owner : chat.starter,
-    title: "Mesaj nou",
-    body: `Ai un mesaj despre „${ad.title}”.`,
+    title: ad.demo ? "EXEMPLU – Mesaj nou" : "Mesaj nou",
+    body: ad.demo ? `Mesaj despre un anunț de probă, nu este real: „${ad.title}”.` : `Ai un mesaj despre „${ad.title}”.`,
     view: "mesaje",
     tag: "mesaj-" + chat.id,
   },

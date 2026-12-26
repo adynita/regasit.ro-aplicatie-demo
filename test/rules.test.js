@@ -178,6 +178,10 @@ test("cine primește notificările", async () => {
   assert.equal(r[1].body, "Portofel maro, Iași");
   assert.equal(forMessage({ sender: "u1" }, { id: "c", starter: "u1" }, f)[0].user, "u2");
   assert.equal(forMessage({ sender: "u2" }, { id: "c", starter: "u1" }, f)[0].user, "u1");
+  // Mesajul despre un anunț de probă spune clar „EXEMPLU”; cel despre un anunț real rămâne neschimbat.
+  const text = (ad) => forMessage({ sender: "u1" }, { id: "c", starter: "u1" }, ad).map((x) => [x.title, x.body])[0];
+  assert.deepEqual(text({ ...f, demo: true }), ["EXEMPLU – Mesaj nou", `Mesaj despre un anunț de probă, nu este real: „${f.title}”.`]);
+  assert.deepEqual(text({ ...f, demo: false }), ["Mesaj nou", `Ai un mesaj despre „${f.title}”.`]);
   assert.equal(forReport(f, ["adm"])[0].view, "admin");
 });
 

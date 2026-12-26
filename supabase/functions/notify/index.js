@@ -20,7 +20,7 @@ async function recipients(kind, id, site) {
   if (kind === "msg") {
     const msg = await get(db.from("messages").select("sender,chat").eq("id", id).single());
     const chat = await get(db.from("chats").select("id,ad,starter").eq("id", msg.chat).single());
-    return forMessage(msg, chat, await get(db.from("ads").select("title,owner").eq("id", chat.ad).single()));
+    return forMessage(msg, chat, await get(db.from("ads").select("title,owner,demo").eq("id", chat.ad).single()));
   }
   const ad = await get(db.from("ads").select(COLS).eq("id", id).single());
   if (kind === "report") return forReport(ad, admins);
