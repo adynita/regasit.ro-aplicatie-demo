@@ -1,3 +1,4 @@
+import { LIVE } from "../backend.js";
 import { areaButton } from "../areas.js";
 import { CATEGORIES, COUNTIES, ROMANIA_PATH, SECTORS, VIA } from "../constants.js";
 import { points, loadLocalities, loadNearby, placeKey } from "../localities.js";
@@ -90,6 +91,9 @@ let stepsOpen;
 export const toggleSteps = () => (stepsOpen = !$(".how").open);
 const steps = () =>
   `<details class="how"${(stepsOpen ?? (matchMedia("(min-width: 641px)").matches && !app.data.ads.some(isMine))) ? " open" : ""}><summary data-a="steps">Cum funcționează</summary><ol><li><b>Publici</b> Spui ce ai pierdut sau ce ai găsit. Nu îți cerem numărul de telefon.</li><li><b>Comparăm</b> Căutăm anunțuri asemănătoare din județ și din cele vecine.</li><li><b>Verificați</b> Găsitorul îți va pune o întrebare despre un detaliu care nu apare în anunț. Dacă ai găsit o carte de identitate, predă-o la poliție sau la evidența persoanelor.</li></ol></details>`;
+// Doar în modul demo (local și preview): aici și anunțurile fără „Exemplu” sunt inventate.
+const demoNotice =
+  '<p class="note" id="demo-note" style="margin-top:16px"><b>Versiune de probă: toate anunțurile de mai jos sunt fictive</b>, inclusiv cele fără eticheta „Exemplu”. Nu sunt obiecte reale, iar ce publici aici rămâne doar în browserul tău.</p>';
 let filtersOpen = false;
 export function toggleFilters() {
   filtersOpen = !filtersOpen;
@@ -105,7 +109,7 @@ export function renderAds() {
       ? `<div class="alert"><p><b>${m.length === 1 ? "O potrivire nouă" : m.length + " potriviri noi"} pentru anunțurile tale.</b> ${m.map((x) => name(isMine(x.l) ? x.l : x.f)).join("; ")}</p><a class="b" href="#potriviri">Vezi potrivirile</a></div>`
       : "") +
     steps() +
-    `<h2>Anunțuri recente</h2><div class="fil${filtersOpen ? " open" : ""}"><label>Caută<input id="f-q" data-f="q" type="search" placeholder="ex. căști negre sau un sat" value="${escapeHtml(app.filters.q)}"></label><label>Județ<select id="f-county" data-f="county">${options([["", "Toată țara"], ...counties], app.filters.county)}</select></label><button id="more" class="b" data-a="filters" aria-expanded="${filtersOpen}" aria-controls="ch">Filtre</button><label class="late">De la data<input id="f-from" data-f="from" type="date" value="${app.filters.from}"></label><label class="late">Până la data<input id="f-to" data-f="to" type="date" value="${app.filters.to}"></label></div><div class="chips" id="pl"></div><div class="chips" id="ch"></div><div id="res"></div>`;
+    `<h2>Anunțuri recente</h2><div class="fil${filtersOpen ? " open" : ""}"><label>Caută<input id="f-q" data-f="q" type="search" placeholder="ex. căști negre sau un sat" value="${escapeHtml(app.filters.q)}"></label><label>Județ<select id="f-county" data-f="county">${options([["", "Toată țara"], ...counties], app.filters.county)}</select></label><button id="more" class="b" data-a="filters" aria-expanded="${filtersOpen}" aria-controls="ch">Filtre</button><label class="late">De la data<input id="f-from" data-f="from" type="date" value="${app.filters.from}"></label><label class="late">Până la data<input id="f-to" data-f="to" type="date" value="${app.filters.to}"></label></div><div class="chips" id="pl"></div><div class="chips" id="ch"></div>${LIVE ? "" : demoNotice}<div id="res"></div>`;
   renderChips();
   renderResults();
 }
