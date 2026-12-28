@@ -1,6 +1,6 @@
 import { areaBox } from "../areas.js";
 import { LIVE, confirmCode, myEmail, requestCode } from "../backend.js";
-import { pushBox } from "../push.js";
+import { movePush, pushBox } from "../push.js";
 import { app, isMine } from "../state.js";
 import { $, escapeHtml, toast } from "../utils.js";
 import { card } from "./shared.js";
@@ -60,6 +60,7 @@ export async function submitAccount(form) {
     } else {
       await confirmCode(pending.email, $("#acc-token").value.trim(), pending.type);
       pending = null;
+      await movePush();
       // Reîncărcăm: anunțurile, mesajele și alertele sunt ale contului nou.
       location.reload();
     }

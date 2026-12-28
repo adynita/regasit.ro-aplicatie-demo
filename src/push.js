@@ -53,6 +53,18 @@ export async function disablePush(keepServer) {
   }
   if (pushState === "on") pushState = "off";
 }
+// După intrarea în alt cont, abonarea dispozitivului trece la contul nou. Dacă nu reușește, o oprim,
+// ca ecranul să nu spună „pornite” în timp ce notificările se duc la contul vechi.
+export async function movePush() {
+  if (!LIVE || !supported()) return;
+  try {
+    const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    if (sub) await savePush(sub.toJSON());
+  } catch (e) {
+    console.error(e);
+    await disablePush(true).catch(() => {});
+  }
+}
 export const pushBox = () => {
   const box = (t, b = "") => `<div class="note push"><p>${t}</p>${b}</div>`;
   if (pushState === "off")

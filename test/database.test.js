@@ -176,6 +176,10 @@ test("baza de date", async (t) => {
     await assert.rejects(as(db, U[1], "select save_push($1)", [{ ...sub, endpoint: "https://evil.example/x" }]), /notificări/);
     await as(db, U[2], "select remove_push($1)", [sub.endpoint]);
     assert.equal((await db.query("select * from push_subs")).rows.length, 1);
+    // același dispozitiv, după intrarea în alt cont: abonarea se mută, nu se dublează
+    await as(db, U[2], "select save_push($1)", [sub]);
+    assert.deepEqual((await db.query("select user_id from push_subs")).rows, [{ user_id: U[2] }]);
+    await as(db, U[1], "select save_push($1)", [sub]);
     for (let i = 0; i < 7; i++) await as(db, U[1], "select save_push($1)", [{ ...sub, endpoint: sub.endpoint + i }]);
     assert.equal((await db.query("select * from push_subs")).rows.length, 5);
     await db.query("delete from admins");
